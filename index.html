@@ -1,0 +1,2768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0B0E11">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>KEX</title>
+<style>
+:root{
+  --bg:#0B0E11;--card:#181A20;--card2:#1E2329;--line:#2B3139;
+  --tx:#EAECEF;--dim:#848E9C;--dim2:#5E6673;
+  --gold:#F0B90B;--green:#0ECB81;--red:#F6465D;--blue:#1E88E5;
+  --r:12px;
+  --k-grid:#1C2027;--k-axis:#5E6673;--k-vol-a:rgba(14,203,129,.5);--k-vol-b:rgba(246,70,93,.5);
+  --ma1:#F0B90B;--ma2:#B36BFF;--ma3:#1E88E5;
+  --navbg:#0D1015;
+}
+[data-theme="light"]{
+  --bg:#FFFFFF;--card:#F7F8FA;--card2:#F1F3F6;--line:#E6E8EC;
+  --tx:#111418;--dim:#707A8A;--dim2:#9AA3B0;
+  --gold:#C99400;--green:#0AA968;--red:#DE3B4F;--blue:#1A73C9;
+  --k-grid:#EDEFF2;--k-axis:#9AA3B0;--k-vol-a:rgba(10,169,104,.45);--k-vol-b:rgba(222,59,79,.45);
+  --ma1:#C99400;--ma2:#8B44D6;--ma3:#1A73C9;
+  --navbg:#FFFFFF;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{height:100%;overscroll-behavior:none}
+body{
+  background:var(--bg);color:var(--tx);
+  font:14px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+  display:flex;flex-direction:column;
+  padding-top:env(safe-area-inset-top);
+  user-select:none;-webkit-user-select:none;
+}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.g{color:var(--green)}.r{color:var(--red)}.gd{color:var(--gold)}.dm{color:var(--dim)}
+
+/* ---------- 顶栏 ---------- */
+header{
+  flex:0 0 auto;display:flex;align-items:center;gap:10px;
+  padding:10px 14px;background:var(--bg);
+  border-bottom:1px solid var(--line);
+}
+.logo{display:flex;align-items:center;gap:7px;font-weight:800;font-size:17px;letter-spacing:.5px}
+.logo i{
+  width:22px;height:22px;display:block;border-radius:6px;
+  background:linear-gradient(135deg,#F0B90B,#F8D12F 60%,#FFF3B0);
+  position:relative;
+}
+.logo i::after{
+  content:"";position:absolute;left:5px;top:6px;width:12px;height:10px;
+  border-left:2.5px solid #0B0E11;border-bottom:2.5px solid #0B0E11;
+  transform:skewX(-18deg) rotate(-45deg);
+}
+.hdr-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.equity{text-align:right;line-height:1.2}
+.equity .v{font-size:16px;font-weight:700}
+.equity .d{font-size:10px;color:var(--dim)}
+.icon-btn{
+  width:32px;height:32px;border-radius:9px;background:var(--card);
+  border:1px solid var(--line);display:flex;align-items:center;justify-content:center;
+  font-size:15px;color:var(--dim);
+}
+
+/* ---------- 主区 ---------- */
+main{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:8px}
+.page{display:none;animation:fade .18s ease}
+.page.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---------- 底部导航 ---------- */
+nav{
+  flex:0 0 auto;display:flex;background:var(--navbg);border-top:1px solid var(--line);
+  padding:6px 0 calc(6px + env(safe-area-inset-bottom));
+}
+nav div{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
+  font-size:10px;color:var(--dim2);padding:4px 0;transition:.15s;
+}
+nav div .ic{font-size:17px;line-height:1}
+nav div.on{color:var(--gold)}
+nav div.on .ic{transform:translateY(-1px)}
+
+/* ---------- 通用组件 ---------- */
+.sec{padding:12px 14px}
+.sec-title{display:flex;align-items:center;justify-content:space-between;margin:16px 14px 8px}
+.sec-title h3{font-size:13px;font-weight:600;color:var(--tx);letter-spacing:.2px}
+.sec-title span{font-size:11px;color:var(--dim)}
+.card{background:var(--card);border-radius:var(--r);overflow:hidden}
+.pad{padding:14px}
+
+/* 行情列表 */
+.mk-head{
+  display:flex;padding:8px 14px;font-size:11px;color:var(--dim2);
+  border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2;
+}
+.mk-head .c1{flex:1}.mk-head .c2{width:88px;text-align:right}.mk-head .c3{width:62px;text-align:right}
+.mk-row{
+  display:flex;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line);
+  transition:background .12s;
+}
+.mk-row:active{background:var(--card2)}
+.mk-row .c1{flex:1;display:flex;align-items:center;gap:9px;min-width:0}
+.mk-row .c2{width:88px;text-align:right;font-weight:600}
+.mk-row .c3{width:62px;text-align:right}
+.coin-ic{
+  width:30px;height:30px;border-radius:50%;flex:0 0 auto;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:800;color:#0B0E11;letter-spacing:-.3px;
+}
+.mk-name{min-width:0}
+.mk-name .s{font-size:13px;font-weight:600;line-height:1.25}
+.mk-name .n{font-size:10px;color:var(--dim);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{
+  display:inline-block;font-size:9px;padding:1px 4px;border-radius:3px;
+  background:#2B3139;color:var(--dim);margin-left:4px;vertical-align:1px;
+}
+.spark{width:44px;height:24px;flex:0 0 auto}
+
+/* 交易页 */
+.trade-tabs{
+  display:flex;gap:4px;padding:10px 14px;border-bottom:1px solid var(--line);
+  position:sticky;top:0;background:var(--bg);z-index:3;
+}
+.trade-tabs div{
+  flex:1;text-align:center;font-size:12.5px;padding:8px 0;border-radius:8px;
+  color:var(--dim);font-weight:600;transition:.15s;
+}
+.trade-tabs div.on{background:var(--card2);color:var(--gold)}
+
+.price-hd{padding:14px 14px 10px}
+.price-hd .p{font-size:30px;font-weight:800;letter-spacing:-.8px;line-height:1.1}
+.price-hd .row2{display:flex;gap:14px;margin-top:6px;font-size:11px;color:var(--dim)}
+.price-hd .row2 b{color:var(--tx);font-weight:600}
+
+.kbar{
+  display:flex;gap:6px;padding:0 14px 10px;overflow-x:auto;scrollbar-width:none;
+}
+.kbar::-webkit-scrollbar{display:none}
+.kbar div{
+  flex:0 0 auto;font-size:11px;padding:5px 11px;border-radius:7px;
+  background:var(--card);color:var(--dim);border:1px solid transparent;
+}
+.kbar div.on{color:var(--gold);border-color:#41351A;background:#1F1A0E}
+
+.chart-wrap{position:relative;margin:0 6px}
+canvas{display:block;width:100%;touch-action:pan-y}
+
+/* 表单 */
+.form{padding:0 14px 14px}
+.fld{margin-bottom:10px}
+.fld label{display:block;font-size:11px;color:var(--dim);margin-bottom:5px}
+.ipt{
+  display:flex;align-items:center;background:var(--card2);border:1px solid var(--line);
+  border-radius:9px;padding:0 11px;height:44px;
+}
+.ipt input{
+  flex:1;background:transparent;border:0;outline:0;color:var(--tx);
+  font-size:15px;font-weight:600;width:100%;
+}
+.ipt input::placeholder{color:var(--dim2);font-weight:400}
+.ipt .u{font-size:11px;color:var(--dim);margin-left:6px}
+.pcts{display:flex;gap:6px;margin-top:7px}
+.pcts div{
+  flex:1;text-align:center;font-size:11px;padding:6px 0;border-radius:7px;
+  background:var(--card2);color:var(--dim);
+}
+.lev-grid{display:flex;gap:6px;flex-wrap:wrap}
+.lev-grid div{
+  flex:0 0 calc(25% - 5px);text-align:center;font-size:12px;font-weight:600;
+  padding:8px 0;border-radius:8px;background:var(--card2);color:var(--dim);
+  border:1px solid transparent;
+}
+.lev-grid div.on{color:var(--gold);border-color:#41351A;background:#1F1A0E}
+.btn-row{display:flex;gap:9px;margin-top:12px}
+.btn{
+  flex:1;height:46px;border:0;border-radius:10px;font-size:15px;font-weight:700;
+  color:#fff;transition:transform .08s;
+}
+.btn:active{transform:scale(.98)}
+.btn.buy{background:linear-gradient(180deg,#0ECB81,#0BA866)}
+.btn.sell{background:linear-gradient(180deg,#F6465D,#D93A50)}
+.btn.ghost{background:var(--card2);color:var(--tx);border:1px solid var(--line)}
+.btn.gold{background:linear-gradient(180deg,#F0B90B,#D9A600);color:#0B0E11}
+.btn:disabled{opacity:.4}
+.hint{font-size:10.5px;color:var(--dim2);margin-top:9px;line-height:1.6}
+
+/* 盘口 */
+.ob{display:flex;gap:1px;font-size:11px}
+.ob>div{flex:1}
+.ob-row{display:flex;justify-content:space-between;padding:3px 8px;position:relative}
+.ob-row .bar{position:absolute;right:0;top:0;bottom:0;opacity:.13}
+.ob-row.ask .bar{background:var(--red)}
+.ob-row.bid .bar{background:var(--green)}
+
+/* 持仓/订单行 */
+.pos-item{padding:12px 14px;border-bottom:1px solid #1A1D24}
+.pos-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.pos-top .l{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.tag{font-size:9px;padding:2px 5px;border-radius:4px;font-weight:700}
+.tag.l{background:rgba(14,203,129,.15);color:var(--green)}
+.tag.s{background:rgba(246,70,93,.15);color:var(--red)}
+.tag.lev{background:#2B3139;color:var(--dim)}
+.pos-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 10px;font-size:10.5px}
+.pos-grid .k{color:var(--dim2)}
+.pos-grid .v{color:var(--tx);text-align:right}
+.pos-act{display:flex;justify-content:flex-end;margin-top:8px}
+.mini-btn{
+  font-size:11px;padding:5px 13px;border-radius:6px;background:var(--card2);
+  border:1px solid var(--line);color:var(--tx);
+}
+
+/* 资产 */
+.asset-hd{padding:20px 14px 16px;background:linear-gradient(180deg,#151A1F,transparent)}
+.asset-hd .lab{font-size:11px;color:var(--dim);margin-bottom:4px}
+.asset-hd .val{font-size:32px;font-weight:800;letter-spacing:-1px;line-height:1.1}
+.asset-hd .sub{display:flex;gap:16px;margin-top:12px;font-size:11px;color:var(--dim)}
+.asset-hd .sub b{display:block;color:var(--tx);font-size:13px;font-weight:700;margin-top:2px}
+
+/* 风险 */
+.risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px}
+.risk-cell{background:var(--card);border-radius:10px;padding:11px 12px}
+.risk-cell .k{font-size:10px;color:var(--dim);margin-bottom:3px}
+.risk-cell .v{font-size:16px;font-weight:700;letter-spacing:-.3px}
+.risk-cell .d{font-size:9.5px;color:var(--dim2);margin-top:2px}
+
+/* 快讯 */
+.news-item{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;gap:10px}
+.news-time{font-size:10px;color:var(--dim2);flex:0 0 38px;padding-top:2px}
+.news-body{flex:1;font-size:12.5px;line-height:1.55}
+.news-body .tag-c{
+  font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px;
+  background:#2B3139;color:var(--dim);margin-right:5px;
+}
+.news-imp{font-size:11px;font-weight:700;text-align:right;flex:0 0 46px;padding-top:1px}
+.news-item.flash{animation:flash .6s ease}
+@keyframes flash{0%{background:rgba(240,185,11,.12)}100%{background:transparent}}
+
+/* 期权表 */
+.opt-row{display:flex;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line);font-size:12px}
+.opt-row .strike{width:76px;font-weight:700}
+.opt-row .q{flex:1;text-align:center}
+.opt-row .q small{display:block;font-size:9px;color:var(--dim2)}
+.opt-call{color:var(--green)}
+.opt-put{color:var(--red)}
+
+/* 挖矿 */
+.pool{background:var(--card);border-radius:var(--r);padding:14px;margin:0 14px 10px}
+.pool-top{display:flex;justify-content:space-between;align-items:flex-start}
+.pool-top .left{display:flex;gap:10px;align-items:center}
+.pool-apy{font-size:19px;font-weight:800;color:var(--gold);letter-spacing:-.4px}
+.pool-meta{display:flex;gap:16px;margin-top:10px;font-size:10.5px;color:var(--dim)}
+.pool-meta b{color:var(--tx)}
+
+/* 弹层 */
+.sheet-mask{
+  position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;
+  display:none;align-items:flex-end;
+}
+.sheet-mask.on{display:flex}
+.sheet{
+  background:var(--card);width:100%;border-radius:18px 18px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));
+  animation:up .22s ease;
+}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.sheet h4{font-size:15px;margin-bottom:14px;text-align:center}
+.sheet .row{display:flex;justify-content:space-between;padding:9px 0;font-size:13px;border-bottom:1px solid #23262E}
+.sheet .row:last-of-type{border:0}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(10px);
+  background:#2B3139;color:#fff;padding:11px 18px;border-radius:22px;font-size:12.5px;
+  opacity:0;transition:.22s;pointer-events:none;z-index:99;max-width:82vw;text-align:center;
+  box-shadow:0 8px 24px rgba(0,0,0,.4);
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.empty{text-align:center;color:var(--dim2);font-size:12px;padding:34px 0}
+.loading{text-align:center;color:var(--dim);font-size:13px;padding:60px 0}
+.hr{height:1px;background:var(--line);margin:14px 0}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><i></i>KEX</div>
+  <div class="hdr-right">
+    <div class="equity">
+      <div class="v num" id="hEquity">--</div>
+      <div class="d num" id="hPnl">--</div>
+    </div>
+    <div class="icon-btn" onclick="openSheet('about')">≡</div>
+  </div>
+</header>
+
+<main>
+  <!-- ========== 行情 ========== -->
+  <section class="page on" id="pg-market">
+    <div class="sec-title"><h3>行情</h3><span id="mkUpdate">--</span></div>
+    <div class="mk-head"><div class="c1">币种</div><div class="c2">最新价</div><div class="c3">24h</div></div>
+    <div id="mkList"></div>
+    <div class="sec-title"><h3>恐慌贪婪指数</h3><span id="fngTxt">--</span></div>
+    <div class="sec"><div class="card pad" id="fngBox"></div></div>
+  </section>
+
+  <!-- ========== 交易 ========== -->
+  <section class="page" id="pg-trade">
+    <div class="trade-tabs" id="tradeTabs">
+      <div class="on" data-t="spot">现货</div>
+      <div data-t="perp">合约</div>
+      <div data-t="opt">期权</div>
+      <div data-t="swap">闪兑</div>
+    </div>
+
+    <div class="price-hd">
+      <div class="p num" id="tPrice">--</div>
+      <div class="row2 num">
+        <span>24h <b id="tChg">--</b></span>
+        <span>高 <b id="tHigh">--</b></span>
+        <span>低 <b id="tLow">--</b></span>
+        <span>量 <b id="tVol">--</b></span>
+      </div>
+    </div>
+
+    <div class="kbar" id="kbar"></div>
+    <div class="chart-wrap">
+      <canvas id="kchart" height="430"></canvas>
+    </div>
+
+    <div id="tradeBody"></div>
+  </section>
+
+  <!-- ========== 美股 ========== -->
+  <section class="page" id="pg-us">
+    <div class="sec-title"><h3>美股行情</h3><span id="usStatus">连接中…</span></div>
+    <div id="usMarket" style="margin:0 14px 10px;padding:9px 12px;border-radius:9px;background:var(--card);
+      font-size:11px;color:var(--dim);display:flex;justify-content:space-between;align-items:center">
+      <span id="usState">--</span><span id="usQuoteTime" class="num">--</span>
+    </div>
+    <div id="usList"></div>
+
+    <div id="usDetail" style="display:none">
+      <div class="price-hd" style="padding-top:6px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div style="font-size:12px;color:var(--dim)" id="usName">-</div>
+            <div class="p num" id="usPrice">-</div>
+          </div>
+          <div style="text-align:right;font-size:12px;line-height:1.8">
+            <div id="usChg">-</div>
+            <div class="dm num" id="usExt"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kbar" id="usKBar">
+        <div data-uk="day" class="on">日K</div>
+        <div data-uk="week">周K</div>
+        <div data-uk="month">月K</div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="usChart" height="360"></canvas>
+      </div>
+
+      <div class="panel">
+        <div class="fld">
+          <label>买入金额</label>
+          <div class="ipt"><input id="usAmt" type="number" inputmode="decimal" placeholder="0.00"><span class="u">USD</span></div>
+          <div class="pcts" id="usPct">
+            <div data-up="0.25">25%</div><div data-up="0.5">50%</div><div data-up="0.75">75%</div><div data-up="1">100%</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn buy" id="usBuy">买入</button>
+          <button class="btn sell" id="usSell">卖出</button>
+        </div>
+        <div class="hint">美股交易为模拟盘，价格来自真实行情。买入按当前价成交，手续费 0.1%。</div>
+      </div>
+
+      <div class="panel">
+        <h3>我的美股持仓</h3>
+        <div id="usPos"><div class="empty">暂无持仓</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 快讯 ========== -->
+  <section class="page" id="pg-news">
+    <div class="sec-title"><h3>快讯</h3><span id="newsCount">--</span></div>
+    <div id="newsList"></div>
+  </section>
+
+  <!-- ========== 资产 ========== -->
+  <section class="page" id="pg-asset">
+    <div class="asset-hd">
+      <div class="lab">总资产折合 (USDT)</div>
+      <div class="val num" id="aTotal">--</div>
+      <div class="sub">
+        <div>可用<b class="num" id="aFree">--</b></div>
+        <div>持仓市值<b class="num" id="aHold">--</b></div>
+        <div>未实现盈亏<b class="num" id="aUpnl">--</b></div>
+      </div>
+    </div>
+    <div id="assetBody"></div>
+  </section>
+</main>
+
+<nav id="nav">
+  <div class="on" data-p="market"><span class="ic">◈</span>行情</div>
+  <div data-p="trade"><span class="ic">⇅</span>交易</div>
+  <div data-p="us"><span class="ic">🇺🇸</span>美股</div>
+  <div data-p="news"><span class="ic">⚡</span>快讯</div>
+  <div data-p="asset"><span class="ic">▤</span>资产</div>
+</nav>
+
+<div class="sheet-mask" id="sheetMask" onclick="closeSheet(event)">
+  <div class="sheet" id="sheet" onclick="event.stopPropagation()"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==================== 基础工具 ==================== */
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = (n, d = 2) => {
+  if (n === null || n === undefined || isNaN(n)) return '--';
+  const v = Number(n);
+  if (Math.abs(v) >= 1e9) return (v / 1e9).toFixed(2) + 'B';
+  if (Math.abs(v) >= 1e6) return (v / 1e6).toFixed(2) + 'M';
+  if (Math.abs(v) >= 1e4) return v.toLocaleString('en-US', { maximumFractionDigits: d });
+  return v.toFixed(Math.abs(v) < 1 ? 4 : d);
+};
+const fmtP = p => p >= 1000 ? p.toLocaleString('en-US', { maximumFractionDigits: 2 })
+  : p >= 1 ? p.toFixed(2) : p.toFixed(4);
+const fmtT = ts => { const d = new Date(ts); return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+const fmtD = ts => { const d = new Date(ts); return `${d.getMonth()+1}/${d.getDate()}`; };
+const pct = v => (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+const cls = v => v >= 0 ? 'g' : 'r';
+
+function randn() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+/* ==================== 币种参数 ==================== */
+const COINS = [
+  { sym: 'BTC', name: 'Bitcoin',  color: '#F7931A', p0: 26000, pt: 68000, vol: 0.45, sup: 19.6e6,  dec: 2, ph: 0.35 },
+  { sym: 'ETH', name: 'Ethereum', color: '#627EEA', p0: 1600,  pt: 3900,  vol: 0.55, sup: 120e6,   dec: 2, ph: 1.15 },
+  { sym: 'SOL', name: 'Solana',   color: '#14F195', p0: 12,    pt: 220,   vol: 0.95, sup: 460e6,   dec: 2, ph: 2.40 },
+  { sym: 'BNB', name: 'BNB',      color: '#F0B90B', p0: 240,   pt: 620,   vol: 0.50, sup: 148e6,   dec: 2, ph: 3.60 },
+  { sym: 'XRP', name: 'XRP',      color: '#23292F', p0: 0.45,  pt: 2.60,  vol: 0.75, sup: 55e9,    dec: 4, ph: 4.85 },
+  { sym: 'DOGE',name: 'Dogecoin', color: '#C2A633', p0: 0.07,  pt: 0.32,  vol: 1.10, sup: 145e9,   dec: 4, ph: 5.75 }
+];
+const bySym = s => COINS.find(c => c.sym === s);
+
+/* ==================== 历史数据生成 ==================== */
+const HOURS_3Y = 365 * 3 * 24;      // 26280
+const MINS_3D  = 3 * 24 * 60;       // 4320
+
+function genHistory(coin) {
+  const n = HOURS_3Y;
+  const now = Date.now();
+  const start = now - n * 3600e3;
+  const h1 = new Array(n);
+
+  // 基础参数
+  const mu = Math.log(coin.pt / coin.p0) / n;          // 每根小时线的平均漂移
+  const sig = coin.vol / Math.sqrt(365 * 24);          // 每根小时线的波动
+  const omega = sig * sig * 0.06;
+  const alpha = 0.10, beta = 0.86;
+  let s2 = sig * sig;
+  let price = coin.p0;
+  const period = 365 * 24;                              // 一年一个周期
+
+  for (let i = 0; i < n; i++) {
+    // 大周期：牛熊正弦
+    const phase = Math.sin((i / period) * Math.PI * 2 + (coin.ph || 0)) * sig * 0.55;
+    // GARCH 波动聚集
+    s2 = omega + alpha * (s2 * 0.8) + beta * s2;
+    const localVol = Math.sqrt(s2) * (1 + 0.5 * Math.abs(Math.sin(i / 700)));
+    // 随机冲击
+    let r = mu + phase + localVol * randn();
+    // 黑天鹅：跳空
+    if (Math.random() < 0.0012) {
+      r += (Math.random() < 0.55 ? -1 : 1) * (0.03 + Math.random() * 0.11);
+    }
+    // 极端行情后的均值回归
+    if (Math.abs(r) > 0.08) r *= 0.7;
+
+    const open = price;
+    price = price * Math.exp(r);
+    const close = price;
+    const hi = Math.max(open, close) * (1 + Math.abs(randn()) * localVol * 0.55);
+    const lo = Math.min(open, close) * (1 - Math.abs(randn()) * localVol * 0.55);
+    const turnoverRate = 0.008 + Math.abs(r) * 1.6 + Math.random() * 0.012; // 换手率
+    const volUsd = coin.sup * close * turnoverRate;
+
+    h1[i] = {
+      t: start + i * 3600e3,
+      o: open, h: hi, l: lo, c: close,
+      v: volUsd,
+      tr: turnoverRate
+    };
+  }
+  // 整体缩放，让终点正好落在设定的目标价上
+  const lastC = h1[n - 1].c;
+  const f = coin.pt / lastC;
+  for (const k of h1) {
+    k.o *= f; k.h *= f; k.l *= f; k.c *= f; k.v *= f;
+  }
+  return h1;
+}
+
+function genMinute(coin, lastPrice) {
+  const n = MINS_3D;
+  const now = Date.now();
+  const start = now - n * 60e3;
+  const sig = coin.vol / Math.sqrt(365 * 24 * 60);
+  const arr = new Array(n);
+  let price = lastPrice * (0.94 + Math.random() * 0.06);
+
+  for (let i = 0; i < n; i++) {
+    const open = price;
+    price = price * Math.exp(sig * randn() * 1.4);
+    const close = price;
+    const hi = Math.max(open, close) * (1 + Math.abs(randn()) * sig * 2.5);
+    const lo = Math.min(open, close) * (1 - Math.abs(randn()) * sig * 2.5);
+    arr[i] = {
+      t: start + i * 60e3,
+      o: open, h: hi, l: lo, c: close,
+      v: coin.sup * close * (0.0002 + Math.random() * 0.0006),
+      tr: 0.0002 + Math.random() * 0.0004
+    };
+  }
+  // 把最后一根的收盘对齐到当前价
+  arr[n - 1].c = lastPrice;
+  return arr;
+}
+
+/* 聚合：把 n 根合成 1 根 */
+function agg(src, group) {
+  const out = [];
+  for (let i = 0; i < src.length; i += group) {
+    const seg = src.slice(i, i + group);
+    if (!seg.length) break;
+    let h = seg[0].h, l = seg[0].l, v = 0, tr = 0;
+    for (const k of seg) {
+      if (k.h > h) h = k.h;
+      if (k.l < l) l = k.l;
+      v += k.v; tr += k.tr;
+    }
+    out.push({
+      t: seg[0].t,
+      o: seg[0].o,
+      c: seg[seg.length - 1].c,
+      h, l, v, tr
+    });
+  }
+  return out;
+}
+
+/* 初始化全部行情 */
+function initMarket() {
+  for (const c of COINS) {
+    c.h1 = genHistory(c);
+    c.m1 = genMinute(c, c.h1[c.h1.length - 1].c);
+    c.price = c.h1[c.h1.length - 1].c;
+
+    // 秒K：以现价为锚，倒推 120 秒
+    c.s1 = [];
+    const t0 = Date.now() - 119000;
+    const secStep = 1 + 0.0012;
+    let sp = c.price / Math.pow(secStep, 120);
+    for (let i = 0; i < 120; i++) {
+      const o = sp;
+      sp = sp * (1 + (Math.random() - 0.495) * 0.0022);
+      const hi = Math.max(o, sp) * (1 + Math.random() * 0.0005);
+      const lo = Math.min(o, sp) * (1 - Math.random() * 0.0005);
+      c.s1.push({ t: t0 + i * 1000, o, h: hi, l: lo, c: sp,
+                  v: c.sup * sp * 0.000004, tr: 0.000004 });
+    }
+    // 整体缩放到现价，保持波动形状
+    const lastC = c.s1[c.s1.length - 1].c;
+    const f = c.price / lastC;
+    for (const k of c.s1) { k.o *= f; k.h *= f; k.l *= f; k.c *= f; }
+
+    c.open24 = c.h1[c.h1.length - 25] ? c.h1[c.h1.length - 25].c : c.price;
+    c.high24 = Math.max(...c.h1.slice(-24).map(k => k.h));
+    c.low24  = Math.min(...c.h1.slice(-24).map(k => k.l));
+    c.vol24  = c.h1.slice(-24).reduce((a, b) => a + b.v, 0);
+    // 预聚合
+    c.k = {
+      '1s':  c.s1,
+      '1m':  c.m1,
+      '5m':  agg(c.m1, 5),
+      '15m': agg(c.m1, 15),
+      '1h':  c.h1,
+      '4h':  agg(c.h1, 4),
+      '1D':  agg(c.h1, 24),
+      '1W':  agg(c.h1, 168),
+      '1M':  agg(c.h1, 730),
+      '1Y':  agg(c.h1, 8760)
+    };
+  }
+}
+
+/* ==================== 全局状态 ==================== */
+const S = {
+  usdt: 10000,
+  spot: {},            // 现货持仓 {SYM: {qty, avg}}
+  perps: [],           // 合约持仓
+  opts: [],            // 期权持仓
+  stakes: [],          // 质押
+  miners: [],          // 矿机
+  orders: [],          // 限价挂单
+  history: [],         // 总流水
+  spotLog: [],         // 现货买卖点 {sym,side,price,qty,ts}
+  news: [],
+  equityCurve: [],     // 权益曲线
+  seq: 1,
+  tab: 'spot',
+  kPeriod: '1h',
+  sel: 'BTC',
+  lev: 10,
+  newsCd: 25,
+  startTs: Date.now(),
+  stats: { trades: 0, win: 0, loss: 0, maxWin: 0, maxLoss: 0, liq: 0, maxEquity: 10000 }
+};
+
+/* ==================== 新闻池 ==================== */
+const NEWS_POOL = [
+  ['BTC', '某上市公司宣布增持 {N} 枚 BTC，市场情绪转向乐观', 0.035],
+  ['BTC', '美联储偏鹰表态，风险资产承压', -0.042],
+  ['BTC', '现货 ETF 单日净流入创三个月新高', 0.028],
+  ['BTC', '链上巨鲸地址向交易所转入大量 BTC', -0.036],
+  ['ETH', '以太坊完成新一轮网络升级，Gas 费显著下降', 0.032],
+  ['ETH', '某 Layer2 出现资金外流，市场担忧流动性', -0.038],
+  ['ETH', '质押 ETH 数量突破历史高位', 0.025],
+  ['ETH', '开发者社区就路线图产生分歧', -0.030],
+  ['SOL', 'Solana 生态项目单日交易量刷新记录', 0.065],
+  ['SOL', 'Solana 主网出现短时拥堵，出块速度下降', -0.072],
+  ['SOL', '多家机构上调 SOL 目标价', 0.055],
+  ['SOL', '某 DEX 协议遭攻击，SOL 生态代币普跌', -0.080],
+  ['BNB', 'BNB 完成第 30 次季度销毁', 0.030],
+  ['BNB', '某监管机构对交易平台展开例行问询', -0.035],
+  ['XRP', 'XRP 与某支付机构达成跨境结算合作', 0.055],
+  ['XRP', '相关诉讼进展不及预期', -0.060],
+  ['DOGE', '某知名人物再次提及 DOGE，社交热度飙升', 0.090],
+  ['DOGE', 'DOGE 大额地址集中抛售', -0.085],
+  ['BTC', '矿工持币量降至两年低点', -0.022],
+  ['ETH', 'ETF 资金连续三日净流出', -0.028],
+  ['SOL', 'Solana 开发者数量同比增长 40%', 0.035],
+  ['BNB', '链上销毁地址转入大量代币', 0.026]
+];
+/* ==================== 交易引擎 ==================== */
+let lastMinute = Math.floor(Date.now() / 60000);
+let curMinuteBar = null;
+
+function pushMinuteBar(c) {
+  const now = Date.now();
+  const b = { t: now, o: c.price, h: c.price, l: c.price, c: c.price, v: 0, tr: 0 };
+  c.k['1m'].push(b);
+  if (c.k['1m'].length > 6000) c.k['1m'].shift();
+  return b;
+}
+
+function tickMarket() {
+  const now = Date.now();
+  const minute = Math.floor(now / 60000);
+  if (minute !== lastMinute) {
+    lastMinute = minute;
+    for (const c of COINS) curMinuteBar = Object.assign(curMinuteBar || {}, {}) || null;
+    for (const c of COINS) pushMinuteBar(c);
+  }
+
+  for (const c of COINS) {
+    const sigSec = c.vol / Math.sqrt(365 * 24 * 3600);
+
+    // 慢速 EMA 作为锚点（原来的锚点用起始价，价格涨上去后每秒都被往下拽，导致全红）
+    if (c.ema === undefined) c.ema = c.price;
+    c.ema = c.ema * 0.9992 + c.price * 0.0008;
+    const pull = Math.log(c.ema / c.price) * 0.02;
+
+    // 每个币有自己的周期性趋势，有涨有跌
+    if (c.trendPh === undefined) c.trendPh = c.ph || 0;
+    c.trendPh += 0.008 + Math.random() * 0.004;
+    const trend = Math.sin(c.trendPh) * sigSec * 1.4;
+
+    c.price = Math.max(1e-8, c.price * Math.exp(pull + trend + sigSec * randn() * 26));
+
+    // 秒级 K
+    if (!c.s1) c.s1 = [];
+    const nowS = Date.now();
+    const lastS = c.s1[c.s1.length - 1];
+    if (!lastS || nowS - lastS.t >= 1000) {
+      // 关键：用上一秒收盘价当这一秒的开盘价，否则 o==c，蜡烛变横线
+      const prevC = lastS ? lastS.c : c.price;
+      const hiS = Math.max(prevC, c.price);
+      const loS = Math.min(prevC, c.price);
+      c.s1.push({ t: nowS, o: prevC, h: hiS, l: loS, c: c.price,
+                  v: c.sup * c.price * 0.000004, tr: 0.000004 });
+      if (c.s1.length > 400) c.s1.shift();
+    } else {
+      lastS.c = c.price;
+      if (c.price > lastS.h) lastS.h = c.price;
+      if (c.price < lastS.l) lastS.l = c.price;
+      lastS.v += c.sup * c.price * 0.000004;
+    }
+
+    const bar = c.k['1m'][c.k['1m'].length - 1];
+    if (bar) {
+      bar.c = c.price;
+      if (c.price > bar.h) bar.h = c.price;
+      if (c.price < bar.l) bar.l = c.price;
+      bar.v += c.sup * c.price * 0.000012;
+      bar.tr += 0.000012;
+    }
+    // 24h 统计
+    const seg = c.k['1h'].slice(-24);
+    c.high24 = Math.max(c.price, ...seg.map(k => k.h));
+    c.low24 = Math.min(c.price, ...seg.map(k => k.l));
+    const ref = c.k['1h'][c.k['1h'].length - 25];
+    c.open24 = ref ? ref.c : c.price;
+  }
+}
+
+/* ---------- 现货 ---------- */
+function spotBuy(sym, usdt) {
+  const c = bySym(sym);
+  if (!(usdt > 0)) return { e: '金额无效' };
+  const fee = usdt * 0.001;
+  if (usdt + fee > S.usdt) return { e: '可用余额不足' };
+  const qty = usdt / c.price;
+  S.usdt -= usdt + fee;
+  const h = S.spot[sym] || { qty: 0, avg: 0, cost: 0 };
+  h.cost += usdt;
+  h.qty += qty;
+  h.avg = h.cost / h.qty;
+  S.spot[sym] = h;
+  S.spotLog.push({ sym, side: 'buy', price: c.price, qty, ts: Date.now() });
+  if (S.spotLog.length > 200) S.spotLog.shift();
+  log('现货买入', sym, `${qty.toFixed(6)} @ ${fmtP(c.price)}`, -usdt);
+  return { ok: 1 };
+}
+
+function spotSell(sym, qty) {
+  const c = bySym(sym);
+  const h = S.spot[sym];
+  if (!h || h.qty < qty - 1e-9) return { e: '持仓不足' };
+  const usdt = qty * c.price;
+  const fee = usdt * 0.001;
+  h.qty -= qty;
+  h.cost -= (h.avg * qty);
+  if (h.qty < 1e-9) delete S.spot[sym];
+  else h.avg = h.cost / h.qty;
+  S.usdt += usdt - fee;
+  S.spotLog.push({ sym, side: 'sell', price: c.price, qty, ts: Date.now() });
+  if (S.spotLog.length > 200) S.spotLog.shift();
+  log('现货卖出', sym, `${qty.toFixed(6)} @ ${fmtP(c.price)}`, usdt);
+  return { ok: 1 };
+}
+
+/* ---------- 合约 ---------- */
+function openPerp(sym, side, margin, lev) {
+  const c = bySym(sym);
+  margin = Number(margin); lev = Number(lev);
+  if (!(margin > 0)) return { e: '保证金无效' };
+  if (!(lev >= 1 && lev <= 125)) return { e: '杠杆范围 1~125' };
+  const fee = margin * lev * 0.0004;
+  if (margin + fee > S.usdt) return { e: '可用余额不足' };
+  S.usdt -= margin + fee;
+  const size = (margin * lev) / c.price;
+  const liq = side === 'long'
+    ? c.price * (1 - 1 / lev * 0.98)
+    : c.price * (1 + 1 / lev * 0.98);
+  S.perps.push({
+    id: S.seq++, sym, side, lev, margin, size,
+    entry: c.price, liq: Math.max(1e-8, liq), openAt: Date.now(), funding: 0
+  });
+  S.stats.trades++;
+  log(side === 'long' ? '开多' : '开空', sym, `${lev}x · 保证金 ${margin}`, -margin);
+  return { ok: 1 };
+}
+
+function perpPnl(p) {
+  const c = bySym(p.sym);
+  const diff = p.side === 'long' ? (c.price - p.entry) : (p.entry - c.price);
+  return diff * p.size;
+}
+
+function closePerp(id) {
+  const i = S.perps.findIndex(x => x.id === id);
+  if (i < 0) return { e: '仓位不存在' };
+  const p = S.perps[i];
+  const pnl = perpPnl(p);
+  const fee = p.margin * p.lev * 0.0004;
+  const back = Math.max(0, p.margin + pnl - fee);
+  S.usdt += back;
+  S.perps.splice(i, 1);
+  S.stats.trades++;
+  if (pnl > 0) S.stats.win++; else S.stats.loss++;
+  S.stats.maxWin = Math.max(S.stats.maxWin, pnl);
+  S.stats.maxLoss = Math.min(S.stats.maxLoss, pnl);
+  log(pnl >= 0 ? '合约盈利平仓' : '合约亏损平仓', p.sym,
+    `${p.lev}x ${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}`, back);
+  return { ok: 1, pnl };
+}
+
+function checkLiquidation() {
+  for (let i = S.perps.length - 1; i >= 0; i--) {
+    const pos = S.perps[i];
+    const cc = bySym(pos.sym);
+
+    // 止盈 / 止损
+    let trigger = null;
+    if (pos.tp) {
+      const hitTp = pos.side === 'long' ? cc.price >= pos.tp : cc.price <= pos.tp;
+      if (hitTp) trigger = '止盈';
+    }
+    if (!trigger && pos.sl) {
+      const hitSl = pos.side === 'long' ? cc.price <= pos.sl : cc.price >= pos.sl;
+      if (hitSl) trigger = '止损';
+    }
+    if (trigger) {
+      const pnlT = perpPnl(pos);
+      const backT = Math.max(0, pos.margin + pnlT);
+      S.usdt += backT;
+      S.perps.splice(i, 1);
+      S.stats.trades++;
+      if (pnlT > 0) S.stats.win++; else S.stats.loss++;
+      S.stats.maxWin = Math.max(S.stats.maxWin, pnlT);
+      S.stats.maxLoss = Math.min(S.stats.maxLoss, pnlT);
+      log(trigger, pos.sym, `${pos.lev}x ${pnlT >= 0 ? '+' : ''}${pnlT.toFixed(2)}`, backT);
+      toast(trigger + '触发：' + pos.sym + ' ' + (pnlT >= 0 ? '+' : '') + pnlT.toFixed(2));
+      continue;
+    }
+
+    const p = pos;
+    const c = cc;
+    const hit = p.side === 'long' ? c.price <= p.liq : c.price >= p.liq;
+    if (hit) {
+      S.perps.splice(i, 1);
+      S.stats.liq++;
+      S.stats.trades++;
+      S.stats.loss++;
+      S.stats.maxLoss = Math.min(S.stats.maxLoss, -p.margin);
+      log('强平', p.sym, `${p.lev}x 保证金 ${p.margin.toFixed(2)} 归零`, -p.margin);
+      toast('强平：' + p.sym + ' ' + p.lev + 'x');
+    }
+  }
+  // 资金费率：每 60 秒
+  if (S._fundTick === undefined) S._fundTick = 0;
+  S._fundTick++;
+  if (S._fundTick >= 60) {
+    S._fundTick = 0;
+    for (const p of S.perps) {
+      const rate = 0.0001;
+      const pay = p.margin * p.lev * rate * (p.side === 'long' ? 1 : -1);
+      S.usdt -= pay;
+      p.funding += pay;
+    }
+  }
+}
+
+/* ---------- 期权 ---------- */
+function ncdf(x) {
+  const t = 1 / (1 + 0.2316419 * Math.abs(x));
+  const d = 0.3989423 * Math.exp(-x * x / 2);
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return x > 0 ? 1 - p : p;
+}
+function bs(S0, K, T, sig, call) {
+  if (T <= 0) return call ? Math.max(S0 - K, 0) : Math.max(K - S0, 0);
+  const d1 = (Math.log(S0 / K) + (0.5 * sig * sig) * T) / (sig * Math.sqrt(T));
+  const d2 = d1 - sig * Math.sqrt(T);
+  if (call) return S0 * ncdf(d1) - K * ncdf(d2);
+  return K * ncdf(-d2) - S0 * ncdf(-d1);
+}
+
+function optStrikes(sym) {
+  const c = bySym(sym);
+  const p = c.price;
+  const step = Math.pow(10, Math.floor(Math.log10(p)) - 1) * 5;
+  return [-2, -1, 0, 1, 2].map(k => {
+    const v = Math.round((p + k * step) / step) * step;
+    return Number(v.toFixed(6));
+  }).filter((v, i, a) => a.indexOf(v) === i);
+}
+
+function optPrice(sym, strike, days, call) {
+  const c = bySym(sym);
+  const T = days / 365;
+  return bs(c.price, strike, T, c.vol * 0.85, call);
+}
+
+function buyOption(sym, strike, days, call, qty) {
+  const c = bySym(sym);
+  const unit = optPrice(sym, strike, days, call);
+  const cost = unit * qty;
+  if (cost > S.usdt) return { e: '可用余额不足' };
+  if (cost < 0.01) return { e: '权利金过低' };
+  S.usdt -= cost;
+  S.opts.push({
+    id: S.seq++, sym, strike, days, call, qty,
+    premium: unit, openAt: Date.now(),
+    expireAt: Date.now() + days * 86400e3
+  });
+  log(call ? '买入看涨' : '买入看跌', sym, `行权价 ${strike} · ${days}天 · ${qty}张`, -cost);
+  return { ok: 1 };
+}
+
+function checkOptions() {
+  const now = Date.now();
+  for (let i = S.opts.length - 1; i >= 0; i--) {
+    const o = S.opts[i];
+    if (now < o.expireAt) continue;
+    const c = bySym(o.sym);
+    const intrinsic = o.call ? Math.max(c.price - o.strike, 0) : Math.max(o.strike - c.price, 0);
+    const payout = intrinsic * o.qty;
+    S.usdt += payout;
+    S.opts.splice(i, 1);
+    S.stats.trades++;
+    if (payout > o.premium * o.qty) S.stats.win++; else S.stats.loss++;
+    log('期权到期结算', o.sym,
+      `${o.call ? '看涨' : '看跌'} ${o.strike} · ${payout > 0 ? '行权 +' + payout.toFixed(2) : '归零'}`, payout);
+    if (payout > 0) toast('期权行权 +' + payout.toFixed(2) + ' USDT');
+  }
+}
+
+/* ---------- 闪兑 ---------- */
+function convert(fromSym, toSym, amt) {
+  if (fromSym === toSym) return { e: '币种相同' };
+  amt = Number(amt);
+  if (!(amt > 0)) return { e: '数量无效' };
+  const from = bySym(fromSym), to = bySym(toSym);
+  let usd;
+  if (fromSym === 'USDT') {
+    if (amt > S.usdt) return { e: '余额不足' };
+    S.usdt -= amt;
+    usd = amt;
+  } else {
+    const h = S.spot[fromSym];
+    if (!h || h.qty < amt) return { e: '持仓不足' };
+    h.qty -= amt; h.cost -= h.avg * amt;
+    if (h.qty < 1e-9) delete S.spot[fromSym]; else h.avg = h.cost / h.qty;
+    usd = amt * from.price;
+  }
+  const net = usd * 0.997;
+  if (toSym === 'USDT') {
+    S.usdt += net;
+    log('闪兑', fromSym + '→USDT', fmt(amt), net);
+  } else {
+    const qty = net / to.price;
+    const h = S.spot[toSym] || { qty: 0, avg: 0, cost: 0 };
+    h.cost += net; h.qty += qty; h.avg = h.cost / h.qty;
+    S.spot[toSym] = h;
+    log('闪兑', fromSym + '→' + toSym, fmt(amt), net);
+  }
+  return { ok: 1 };
+}
+
+/* ---------- 挖矿 ---------- */
+const POOLS = [
+  { id: 'usdt', name: 'USDT 活期', sym: 'USDT', apy: 0.09 },
+  { id: 'btc', name: 'BTC 活期', sym: 'BTC', apy: 0.045 },
+  { id: 'eth', name: 'ETH 活期', sym: 'ETH', apy: 0.052 }
+];
+
+function stake(poolId, amt) {
+  const pool = POOLS.find(p => p.id === poolId);
+  amt = Number(amt);
+  if (!(amt > 0)) return { e: '数量无效' };
+  if (pool.sym === 'USDT') {
+    if (amt > S.usdt) return { e: '余额不足' };
+    S.usdt -= amt;
+  } else {
+    const h = S.spot[pool.sym];
+    if (!h || h.qty < amt) return { e: '持仓不足' };
+    h.qty -= amt; h.cost -= h.avg * amt;
+    if (h.qty < 1e-9) delete S.spot[pool.sym]; else h.avg = h.cost / h.qty;
+  }
+  const ex = S.stakes.find(s => s.poolId === poolId);
+  if (ex) ex.amt += amt;
+  else S.stakes.push({ id: S.seq++, poolId, amt, since: Date.now(), earned: 0 });
+  log('质押', pool.name, fmt(amt), -amt);
+  return { ok: 1 };
+}
+
+function unstake(poolId) {
+  const i = S.stakes.findIndex(s => s.poolId === poolId);
+  if (i < 0) return { e: '没有质押' };
+  const st = S.stakes[i];
+  const pool = POOLS.find(p => p.id === poolId);
+  const total = st.amt + st.earned;
+  if (pool.sym === 'USDT') S.usdt += total;
+  else {
+    const h = S.spot[pool.sym] || { qty: 0, avg: 0, cost: 0 };
+    const px = bySym(pool.sym).price;
+    h.qty += total; h.cost += total * px; h.avg = h.cost / h.qty;
+    S.spot[pool.sym] = h;
+  }
+  S.stakes.splice(i, 1);
+  log('解除质押', pool.name, fmt(total), total);
+  return { ok: 1 };
+}
+
+function accrueStakes() {
+  const now = Date.now();
+  for (const st of S.stakes) {
+    const pool = POOLS.find(p => p.id === st.poolId);
+    const dt = (now - (st._last || now)) / 1000;
+    st._last = now;
+    st.earned += st.amt * pool.apy * dt / (365 * 86400);
+  }
+}
+
+/* ---------- 矿机 ---------- */
+const MINER_TYPES = [
+  { id: 's1', name: '入门矿机', price: 300, hash: 10 },
+  { id: 's2', name: '进阶矿机', price: 1200, hash: 50 },
+  { id: 's3', name: '旗舰矿机', price: 4500, hash: 220 }
+];
+
+function buyMiner(typeId) {
+  const t = MINER_TYPES.find(x => x.id === typeId);
+  if (t.price > S.usdt) return { e: '余额不足' };
+  S.usdt -= t.price;
+  S.miners.push({ id: S.seq++, typeId, hash: t.hash, since: Date.now() });
+  log('购买矿机', t.name, `${t.hash} MH/s`, -t.price);
+  return { ok: 1 };
+}
+
+let blockTimer = 0;
+function mineBlock() {
+  blockTimer++;
+  if (blockTimer < 10) return;
+  blockTimer = 0;
+  const totalHash = S.miners.reduce((a, b) => a + b.hash, 0);
+  if (!totalHash) return;
+  const reward = 0.00042;           // 每个区块产出（BTC）
+  const btcPx = bySym('BTC').price;
+  const usd = reward * btcPx;
+  const h = S.spot['BTC'] || { qty: 0, avg: 0, cost: 0 };
+  h.qty += reward;
+  h.cost += usd;
+  h.avg = h.cost / h.qty;
+  S.spot['BTC'] = h;
+}
+
+/* ---------- 通用记录 ---------- */
+function log(type, sym, detail, amount) {
+  S.history.unshift({ id: S.seq++, type, sym, detail, amount, ts: Date.now() });
+  if (S.history.length > 120) S.history.pop();
+  if (typeof saveState === 'function') saveState();
+}
+/* ==================== K 线绘制 ==================== */
+const KPERIODS = ['1s', '1m', '5m', '15m', '1h', '4h', '1D', '1W', '1M', '1Y'];
+const KNAME = { '1s': '秒', '1m': '1分', '5m': '5分', '15m': '15分', '1h': '1时', '4h': '4时', '1D': '日', '1W': '周', '1M': '月', '1Y': '年' };
+
+function calcMA(arr, n) {
+  const out = new Array(arr.length).fill(null);
+  let sum = 0;
+  for (let i = 0; i < arr.length; i++) {
+    sum += arr[i].c;
+    if (i >= n) sum -= arr[i - n].c;
+    if (i >= n - 1) out[i] = sum / n;
+  }
+  return out;
+}
+
+function themeColors() {
+  const cs = getComputedStyle(document.documentElement);
+  const g = v => cs.getPropertyValue(v).trim();
+  return {
+    grid: g('--k-grid'), axis: g('--k-axis'),
+    va: g('--k-vol-a'), vb: g('--k-vol-b'),
+    up: g('--green'), dn: g('--red'),
+    ma1: g('--ma1'), ma2: g('--ma2'), ma3: g('--ma3'),
+    tx: g('--tx')
+  };
+}
+
+function drawK() {
+  const c = bySym(S.sel);
+  const raw = c.k[S.kPeriod] || [];
+  if (raw.length < 2) return;
+
+  const cv = $('kchart');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const W = cv.clientWidth || 340;
+  const H = 430;
+  cv.width = Math.round(W * dpr);
+  cv.height = Math.round(H * dpr);
+  cv.style.height = H + 'px';
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const T = themeColors();
+  const KN = { '1s': 12, '1m': 18, '5m': 20, '15m': 22, '1h': 26, '4h': 26, '1D': 30, '1W': 30, '1M': 30, '1Y': 18 };
+  const N = Math.min(raw.length, KN[S.kPeriod] || 26);
+  const data = raw.slice(-N);
+
+  const PADL = 8, PADR = 64, PADT = 8;
+  const chartH = 312, gapH = 18, volH = 72;
+  const cw = W - PADL - PADR;
+  const step = cw / N;
+  const bw = Math.max(6, step * 0.76);
+
+  const ma7 = calcMA(data, 5);
+  const ma25 = N >= 10 ? calcMA(data, 10) : null;
+  const ma99 = N >= 25 ? calcMA(data, Math.min(25, N)) : null;
+
+  let hi = -Infinity, lo = Infinity, vmax = 0;
+  for (const k of data) { if (k.h > hi) hi = k.h; if (k.l < lo) lo = k.l; if (k.v > vmax) vmax = k.v; }
+  for (const arr of [ma7, ma25, ma99]) {
+    if (!arr) continue;
+    for (const v of arr) { if (v) { if (v > hi) hi = v; if (v < lo) lo = v; } }
+  }
+  if (!isFinite(hi) || !isFinite(lo) || hi <= lo) {
+    hi = lo = (raw[raw.length - 1] && raw[raw.length - 1].c) || 1;
+    hi *= 1.01; lo *= 0.99;
+  }
+  const pad = Math.max((hi - lo) * 0.08, hi * 0.0002);
+  hi += pad; lo -= pad;
+  const yOf = v => PADT + chartH - ((v - lo) / (hi - lo)) * chartH;
+  const xOf = i => PADL + i * step + step / 2;
+
+  ctx.font = '10px -apple-system,sans-serif';
+
+  // 网格 + 右侧价格轴
+  ctx.strokeStyle = T.grid;
+  ctx.lineWidth = 1;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = T.axis;
+  for (let i = 0; i <= 4; i++) {
+    const y = PADT + (chartH / 4) * i;
+    ctx.beginPath(); ctx.moveTo(PADL, y + .5); ctx.lineTo(PADL + cw, y + .5); ctx.stroke();
+    const pv = hi - ((hi - lo) / 4) * i;
+    ctx.fillText(fmtP(pv), PADL + cw + 6, y + 3.5);
+  }
+  // 纵向网格
+  for (let i = 0; i <= 4; i++) {
+    const x = PADL + (cw / 4) * i;
+    ctx.beginPath(); ctx.moveTo(x + .5, PADT); ctx.lineTo(x + .5, PADT + chartH); ctx.stroke();
+  }
+
+  // 蜡烛（粗）
+  for (let i = 0; i < N; i++) {
+    const k = data[i];
+    const up = k.c >= k.o;
+    const col = up ? T.up : T.dn;
+    const x = xOf(i);
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, yOf(k.h)); ctx.lineTo(x, yOf(k.l)); ctx.stroke();
+    const y1 = yOf(Math.max(k.o, k.c));
+    const y2 = yOf(Math.min(k.o, k.c));
+    const bh = Math.max(2.5, y2 - y1);
+    ctx.fillRect(x - bw / 2, y1, bw, bh);
+  }
+
+  // 均线
+  const drawMA = (arr, color) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 1.8; ctx.beginPath();
+    let st = false;
+    for (let i = 0; i < N; i++) {
+      if (arr[i] == null) continue;
+      const x = xOf(i), y = yOf(arr[i]);
+      if (!st) { ctx.moveTo(x, y); st = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  };
+  drawMA(ma7, T.ma1);
+  if (ma25) drawMA(ma25, T.ma2);
+  if (ma99) drawMA(ma99, T.ma3);
+
+  // 现价线
+  const last = data[N - 1].c;
+  const ly = yOf(last);
+  const isUp = last >= data[0].c;
+  ctx.strokeStyle = isUp ? T.up : T.dn;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(PADL, ly + .5); ctx.lineTo(PADL + cw, ly + .5); ctx.stroke();
+  ctx.setLineDash([]);
+  // 右侧现价标签
+  const tagTxt = fmtP(last);
+  ctx.font = 'bold 11px -apple-system,sans-serif';
+  const tw = ctx.measureText(tagTxt).width + 12;
+  ctx.fillStyle = isUp ? T.up : T.dn;
+  ctx.fillRect(PADL + cw + 2, ly - 9, tw, 18);
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'left';
+  ctx.fillText(tagTxt, PADL + cw + 8, ly + 4);
+
+  // 成交量
+  const volTop = PADT + chartH + gapH;
+  for (let i = 0; i < N; i++) {
+    const k = data[i];
+    const up = k.c >= k.o;
+    const h = vmax ? (k.v / vmax) * (volH - 10) : 0;
+    ctx.fillStyle = up ? T.va : T.vb;
+    ctx.fillRect(xOf(i) - bw / 2, volTop + volH - h, bw, Math.max(1, h));
+  }
+  ctx.fillStyle = T.axis;
+  ctx.font = '8.5px -apple-system,sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('VOL ' + fmt(vmax), PADL, volTop + 8);
+  ctx.textAlign = 'right';
+  ctx.fillText(fmt(data.reduce((a, b) => a + b.v, 0)) + ' USDT', PADL + cw, volTop + 8);
+
+  // 现货成本线 + 买卖点
+  const spotNow = S.spot[S.sel];
+  if (spotNow) {
+    const cy = yOf(spotNow.avg);
+    if (cy > PADT && cy < PADT + chartH) {
+      ctx.strokeStyle = '#F0B90B';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([2, 4]);
+      ctx.beginPath(); ctx.moveTo(PADL, cy); ctx.lineTo(PADL + cw, cy); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#F0B90B';
+      ctx.font = 'bold 9px -apple-system,sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('成本 ' + fmtP(spotNow.avg), PADL + 3, cy - 3);
+    }
+  }
+  // 买卖标记
+  const kT0 = data[0].t, kT1 = data[N - 1].t;
+  if (kT1 > kT0) {
+    for (const lg of S.spotLog) {
+      if (lg.sym !== S.sel || lg.ts < kT0 || lg.ts > kT1) continue;
+      const idx = Math.round(((lg.ts - kT0) / (kT1 - kT0)) * (N - 1));
+      const mx = xOf(clamp(idx, 0, N - 1));
+      const my = yOf(lg.price);
+      ctx.fillStyle = lg.side === 'buy' ? T.up : T.dn;
+      ctx.beginPath();
+      if (lg.side === 'buy') {
+        ctx.moveTo(mx, my - 9);
+        ctx.lineTo(mx - 4.5, my - 1);
+        ctx.lineTo(mx + 4.5, my - 1);
+      } else {
+        ctx.moveTo(mx, my + 9);
+        ctx.lineTo(mx - 4.5, my + 1);
+        ctx.lineTo(mx + 4.5, my + 1);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // MA 图例
+  ctx.textAlign = 'left';
+  ctx.font = '9px -apple-system,sans-serif';
+  const legend = [['MA5', T.ma1, ma7[N - 1]]];
+  if (ma25) legend.push(['MA10', T.ma2, ma25[N - 1]]);
+  if (ma99) legend.push(['MA25', T.ma3, ma99[N - 1]]);
+  let lx = PADL;
+  for (const [name, col, val] of legend) {
+    ctx.fillStyle = col;
+    ctx.fillText(name + ' ' + (val ? fmtP(val) : '--'), lx, H - 2);
+    lx += ctx.measureText(name + ' ' + (val ? fmtP(val) : '--')).width + 12;
+  }
+}
+
+/* ==================== 渲染：行情 ==================== */
+function renderMarket() {
+  const el = $('mkList');
+  let html = '';
+  for (const c of COINS) {
+    const chg = ((c.price - c.open24) / c.open24) * 100;
+    const pts = c.k['1h'].slice(-24).map(k => k.c);
+    const mn = Math.min(...pts), mx = Math.max(...pts);
+    const sp = pts.map((v, i) => {
+      const x = (i / (pts.length - 1)) * 44;
+      const y = 22 - ((v - mn) / ((mx - mn) || 1)) * 20;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+    html += `<div class="mk-row" data-sym="${c.sym}">
+      <div class="c1">
+        <div class="coin-ic" style="background:${c.color}">${c.sym.slice(0,1)}</div>
+        <div class="mk-name">
+          <div class="s">${c.sym}<span class="badge">现货</span></div>
+          <div class="n">${c.name}</div>
+        </div>
+      </div>
+      <div class="c2 num" style="color:${chg >= 0 ? 'var(--green)' : 'var(--red)'}">${fmtP(c.price)}</div>
+      <div class="c3 num">
+        <div style="font-size:11px;padding:3px 0;border-radius:4px;background:${chg >= 0 ? 'rgba(14,203,129,.15)' : 'rgba(246,70,93,.15)'};color:${chg >= 0 ? 'var(--green)' : 'var(--red)'};text-align:center">${pct(chg)}</div>
+      </div>
+    </div>`;
+  }
+  el.innerHTML = html;
+  $('mkUpdate').textContent = '实时 · ' + fmtT(Date.now());
+
+  // 恐慌贪婪指数：由 6 币平均涨跌幅映射
+  let sum = 0;
+  for (const c of COINS) sum += ((c.price - c.open24) / c.open24) * 100;
+  const avg = sum / COINS.length;
+  const fng = clamp(Math.round(50 + avg * 6), 5, 95);
+  const label = fng > 75 ? '极度贪婪' : fng > 55 ? '贪婪' : fng > 45 ? '中性' : fng > 25 ? '恐惧' : '极度恐惧';
+  const col = fng > 55 ? 'var(--green)' : fng > 45 ? 'var(--gold)' : 'var(--red)';
+  $('fngTxt').textContent = label;
+  $('fngBox').innerHTML =
+    `<div style="display:flex;align-items:baseline;gap:10px">
+      <div class="num" style="font-size:38px;font-weight:800;color:${col};letter-spacing:-1px">${fng}</div>
+      <div style="font-size:12px;color:${col};font-weight:700">${label}</div>
+    </div>
+    <div style="margin-top:10px;height:6px;border-radius:3px;background:linear-gradient(90deg,#F6465D,#F0B90B,#0ECB81);position:relative">
+      <div style="position:absolute;left:${fng}%;top:-3px;width:3px;height:12px;background:#fff;border-radius:2px;transform:translateX(-50%)"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--dim2);margin-top:5px">
+      <span>极度恐惧</span><span>中性</span><span>极度贪婪</span>
+    </div>`;
+}
+/* ==================== 渲染：交易页 ==================== */
+function renderTradeHeader() {
+  const c = bySym(S.sel);
+  const chg = ((c.price - c.open24) / c.open24) * 100;
+  const p = $('tPrice');
+  p.textContent = fmtP(c.price);
+  p.style.color = chg >= 0 ? 'var(--green)' : 'var(--red)';
+  const ce = $('tChg');
+  ce.textContent = pct(chg);
+  ce.className = cls(chg);
+  $('tHigh').textContent = fmtP(c.high24);
+  $('tLow').textContent = fmtP(c.low24);
+  $('tVol').textContent = fmt(c.vol24);
+}
+
+function buildKBar() {
+  $('kbar').innerHTML = KPERIODS.map(k =>
+    `<div class="${k === S.kPeriod ? 'on' : ''}" data-k="${k}">${KNAME[k]}</div>`).join('');
+}
+
+function buildTrade() {
+  const c = bySym(S.sel);
+  const t = S.tab;
+  let form = '';
+
+  if (t === 'spot') {
+    form = `
+    <div class="form">
+      <div class="fld">
+        <label>买入金额</label>
+        <div class="ipt"><input id="spAmt" type="number" inputmode="decimal" placeholder="0.00"><span class="u">USDT</span></div>
+        <div class="pcts" id="spPct"><div data-p="0.25">25%</div><div data-p="0.5">50%</div><div data-p="0.75">75%</div><div data-p="1">100%</div></div>
+      </div>
+      <div class="btn-row"><button class="btn buy" id="btnSpBuy">买入 ${c.sym}</button></div>
+      <div class="fld" style="margin-top:14px">
+        <label>卖出数量 <span id="spHoldTip" style="color:var(--dim)"></span></label>
+        <div class="ipt"><input id="spQty" type="number" inputmode="decimal" placeholder="0.00"><span class="u">${c.sym}</span></div>
+        <div class="pcts" id="spSellPct">
+          <div data-sp="0.25">25%</div><div data-sp="0.5">50%</div><div data-sp="0.75">75%</div><div data-sp="1">100%</div>
+        </div>
+      </div>
+      <div class="btn-row"><button class="btn sell" id="btnSpSell">卖出 ${c.sym}</button></div>
+      <div class="hint">现货手续费 0.1%。可用 <span class="num" id="spAvail">--</span> USDT</div>
+    </div>`;
+  } else if (t === 'perp') {
+    form = `
+    <div class="form">
+      <div class="fld">
+        <label>杠杆倍数</label>
+        <div class="lev-grid" id="levGrid">${[1,2,5,10,20,50,100,125].map(l =>
+          `<div class="${l === S.lev ? 'on' : ''}" data-lev="${l}">${l}x</div>`).join('')}</div>
+      </div>
+      <div class="fld">
+        <label>保证金</label>
+        <div class="ipt"><input id="ppMargin" type="number" inputmode="decimal" placeholder="0.00"><span class="u">USDT</span></div>
+        <div class="pcts" id="ppPct"><div data-p="0.1">10%</div><div data-p="0.25">25%</div><div data-p="0.5">50%</div><div data-p="1">100%</div></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn buy" id="btnLong">开多</button>
+        <button class="btn sell" id="btnShort">开空</button>
+      </div>
+      <div class="hint">逐仓 · 手续费 0.04% · 资金费率每 60 秒结算<br>仓位价值 = 保证金 × 杠杆，125x 时反向 0.78% 即强平</div>
+    </div>`;
+  } else if (t === 'opt') {
+    const strikes = optStrikes(c.sym);
+    form = `
+    <div class="form">
+      <div class="fld">
+        <label>到期时间</label>
+        <div class="lev-grid" id="optDays">
+          <div class="on" data-d="1">1 天</div><div data-d="7">7 天</div><div data-d="30">30 天</div><div data-d="90">90 天</div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:12px">
+        <div style="display:flex;padding:8px 12px;font-size:10px;color:var(--dim2);border-bottom:1px solid var(--line)">
+          <div style="width:76px">行权价</div>
+          <div style="flex:1;text-align:center">看涨 CALL</div>
+          <div style="flex:1;text-align:center">看跌 PUT</div>
+        </div>
+        ${strikes.map(k => {
+          const pc = optPrice(c.sym, k, 1, true);
+          const pp = optPrice(c.sym, k, 1, false);
+          return `<div class="opt-row" data-k="${k}">
+            <div class="strike num">${fmtP(k)}</div>
+            <div class="q"><span class="opt-call num">${pc.toFixed(2)}</span><small>买涨</small></div>
+            <div class="q"><span class="opt-put num">${pp.toFixed(2)}</span><small>买跌</small></div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="hint">点「看涨」或「看跌」买入 1 张。欧式期权，到期自动结算，权利金按 Black-Scholes 定价，随波动率和剩余时间实时变化。</div>
+    </div>`;
+  } else {
+    const others = ['USDT'].concat(COINS.map(x => x.sym)).filter(x => x !== S.sel);
+    form = `
+    <div class="form">
+      <div class="fld">
+        <label>从</label>
+        <div class="ipt"><input id="cvFrom" value="USDT" readonly style="pointer-events:none"><span class="u">▼</span></div>
+      </div>
+      <div class="fld">
+        <label>数量</label>
+        <div class="ipt"><input id="cvAmt" type="number" inputmode="decimal" placeholder="0.00"><span class="u" id="cvUnit">USDT</span></div>
+      </div>
+      <div class="fld">
+        <label>兑换为</label>
+        <div class="ipt"><input id="cvTo" value="${c.sym}" readonly style="pointer-events:none"><span class="u">▼</span></div>
+      </div>
+      <div class="btn-row"><button class="btn gold" id="btnCv">立即兑换</button></div>
+      <div class="hint">点「从 / 兑换为」可切换币种，滑点 0.3%。</div>
+    </div>`;
+  }
+
+  $('tradeBody').innerHTML = `<div id="tForm">${form}</div><div id="tLive"></div>`;
+  bindTrade();
+  refreshLive();
+}
+
+/* ==================== 交易页实时区（持仓） ==================== */
+function refreshLive() {
+  const live = $('tLive');
+  if (!live) return;
+  let html = '';
+
+  if (S.tab === 'perp' && S.perps.length) {
+    html += `<div class="sec-title"><h3>合约持仓 (${S.perps.length})</h3><span>${S.perps.reduce((a,b)=>a+b.margin,0).toFixed(2)} USDT</span></div>`;
+    for (const p of S.perps) {
+      const c = bySym(p.sym);
+      const pnl = perpPnl(p);
+      const roe = (pnl / p.margin) * 100;
+      const mark = c.price;
+      const toLiq = Math.abs((mark - p.liq) / mark) * 100;
+      html += `<div class="pos-item">
+        <div class="pos-top">
+          <div class="l">${p.sym}-PERP
+            <span class="tag ${p.side === 'long' ? 'l' : 's'}">${p.side === 'long' ? '多' : '空'}</span>
+            <span class="tag lev">${p.lev}x</span>
+          </div>
+          <div class="num ${cls(pnl)}" style="font-weight:800">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}
+            <span style="font-size:10px;font-weight:600">(${pct(roe)})</span>
+          </div>
+        </div>
+        <div class="pos-grid num">
+          <div class="k">开仓价</div><div class="k">标记价</div><div class="k">强平价</div>
+          <div class="v">${fmtP(p.entry)}</div><div class="v">${fmtP(mark)}</div>
+          <div class="v" style="color:var(--red)">${fmtP(p.liq)}</div>
+          <div class="k">保证金</div><div class="k">仓位价值</div><div class="k">距强平</div>
+          <div class="v">${p.margin.toFixed(2)}</div><div class="v">${fmt(p.margin * p.lev)}</div>
+          <div class="v">${toLiq.toFixed(2)}%</div>
+        </div>
+        <div class="pos-act" style="gap:6px">
+          <button class="mini-btn" data-tpsl="${p.id}">${p.tp || p.sl ? '改止盈止损' : '止盈止损'}</button>
+          <button class="mini-btn" data-cp="${p.id}">平仓</button>
+        </div>
+        ${(p.tp || p.sl) ? `<div style="font-size:10px;color:var(--dim2);margin-top:5px;text-align:right">${p.tp ? '止盈 ' + fmtP(p.tp) : ''} ${p.sl ? '止损 ' + fmtP(p.sl) : ''}</div>` : ''}
+      </div>`;
+    }
+  }
+
+  if (S.tab === 'opt' && S.opts.length) {
+    html += `<div class="sec-title"><h3>期权持仓 (${S.opts.length})</h3><span>到期自动结算</span></div>`;
+    for (const o of S.opts) {
+      const c = bySym(o.sym);
+      const cur = optPrice(o.sym, o.strike, Math.max((o.expireAt - Date.now()) / 86400e3, 1e-6), o.call);
+      const val = cur * o.qty;
+      const cost = o.premium * o.qty;
+      const pnl = val - cost;
+      const left = Math.max(0, o.expireAt - Date.now());
+      const dl = Math.floor(left / 3600e3) + 'h' + Math.floor((left % 3600e3) / 60e3) + 'm';
+      html += `<div class="pos-item">
+        <div class="pos-top">
+          <div class="l">${o.sym}
+            <span class="tag ${o.call ? 'l' : 's'}">${o.call ? '看涨' : '看跌'}</span>
+            <span class="tag lev">${fmtP(o.strike)}</span>
+          </div>
+          <div class="num ${cls(pnl)}" style="font-weight:800">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}</div>
+        </div>
+        <div class="pos-grid num">
+          <div class="k">张数</div><div class="k">成本</div><div class="k">现值</div>
+          <div class="v">${o.qty}</div><div class="v">${cost.toFixed(2)}</div><div class="v">${val.toFixed(2)}</div>
+          <div class="k">剩余</div><div class="k">标的价格</div><div class="k">内在价值</div>
+          <div class="v">${dl}</div><div class="v">${fmtP(c.price)}</div>
+          <div class="v">${Math.max(0, (o.call ? c.price - o.strike : o.strike - c.price) * o.qty).toFixed(2)}</div>
+        </div>
+      </div>`;
+    }
+  }
+
+  if (S.tab === 'spot') {
+    const tip = $('spHoldTip');
+    const av = $('spAvail');
+    const hh = S.spot[S.sel];
+    if (tip) tip.textContent = hh ? `（持有 ${hh.qty.toFixed(6)} ${S.sel}）` : '（无持仓）';
+    if (av) av.textContent = S.usdt.toFixed(2);
+  }
+
+  if (S.tab === 'spot' && Object.keys(S.spot).length) {
+    html += `<div class="sec-title"><h3>现货持仓</h3><span>${Object.keys(S.spot).length} 个</span></div>`;
+    for (const sym in S.spot) {
+      const h = S.spot[sym];
+      const c = bySym(sym);
+      const mv = h.qty * c.price;
+      const pnl = mv - h.cost;
+      const roe = (pnl / h.cost) * 100;
+      html += `<div class="pos-item">
+        <div class="pos-top">
+          <div class="l">${sym}<span class="tag lev">${fmtP(c.price)}</span></div>
+          <div class="num ${cls(pnl)}" style="font-weight:800">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}
+            <span style="font-size:10px">(${pct(roe)})</span>
+          </div>
+        </div>
+        <div class="pos-grid num">
+          <div class="k">数量</div><div class="k">成本价</div><div class="k">现价</div>
+          <div class="v">${h.qty.toFixed(6)}</div><div class="v">${fmtP(h.avg)}</div><div class="v">${fmtP(c.price)}</div>
+          <div class="k">市值</div><div class="k">盈亏率</div><div class="k">操作</div>
+          <div class="v">${mv.toFixed(2)}</div><div class="v ${cls(pnl)}">${pct(roe)}</div>
+          <div class="v"><button class="mini-btn" data-sdetail="${sym}" style="padding:4px 10px">详情</button></div>
+        </div>
+      </div>`;
+    }
+  }
+
+  live.innerHTML = html;
+}
+/* ==================== 事件绑定：交易页 ==================== */
+function bindTrade() {
+  const c = bySym(S.sel);
+
+  const spPct = $('spPct');
+  if (spPct) spPct.onclick = e => {
+    const d = e.target.closest('[data-p]');
+    if (!d) return;
+    $('spAmt').value = (S.usdt * Number(d.dataset.p)).toFixed(2);
+  };
+  const bSpBuy = $('btnSpBuy');
+  if (bSpBuy) bSpBuy.onclick = () => {
+    const v = Number($('spAmt').value);
+    const r = spotBuy(S.sel, v);
+    if (r.e) return toast(r.e);
+    $('spAmt').value = '';
+    toast('买入成功 ' + S.sel);
+    refreshLive(); renderAsset();
+  };
+  const spSellPct = $('spSellPct');
+  if (spSellPct) spSellPct.onclick = e => {
+    const d = e.target.closest('[data-sp]');
+    if (!d) return;
+    const h = S.spot[S.sel];
+    if (!h) return toast('没有持仓');
+    $('spQty').value = (h.qty * Number(d.dataset.sp)).toFixed(6);
+  };
+
+  const bSpSell = $('btnSpSell');
+  if (bSpSell) bSpSell.onclick = () => {
+    const v = Number($('spQty').value);
+    const r = spotSell(S.sel, v);
+    if (r.e) return toast(r.e);
+    $('spQty').value = '';
+    toast('卖出成功 ' + S.sel);
+    refreshLive(); renderAsset();
+  };
+
+  const levGrid = $('levGrid');
+  if (levGrid) levGrid.onclick = e => {
+    const d = e.target.closest('[data-lev]');
+    if (!d) return;
+    S.lev = Number(d.dataset.lev);
+    [...levGrid.children].forEach(x => x.classList.toggle('on', x === d));
+  };
+  const ppPct = $('ppPct');
+  if (ppPct) ppPct.onclick = e => {
+    const d = e.target.closest('[data-p]');
+    if (!d) return;
+    $('ppMargin').value = (S.usdt * Number(d.dataset.p)).toFixed(2);
+  };
+  const bLong = $('btnLong');
+  if (bLong) bLong.onclick = () => {
+    const r = openPerp(S.sel, 'long', $('ppMargin').value, S.lev);
+    if (r.e) return toast(r.e);
+    $('ppMargin').value = '';
+    toast('开多 ' + S.sel + ' ' + S.lev + 'x');
+    refreshLive(); renderAsset();
+  };
+  const bShort = $('btnShort');
+  if (bShort) bShort.onclick = () => {
+    const r = openPerp(S.sel, 'short', $('ppMargin').value, S.lev);
+    if (r.e) return toast(r.e);
+    $('ppMargin').value = '';
+    toast('开空 ' + S.sel + ' ' + S.lev + 'x');
+    refreshLive(); renderAsset();
+  };
+
+  // 期权
+  let optDay = 1;
+  const optDays = $('optDays');
+  if (optDays) {
+    optDays.onclick = e => {
+      const d = e.target.closest('[data-d]');
+      if (!d) return;
+      optDay = Number(d.dataset.d);
+      [...optDays.children].forEach(x => x.classList.toggle('on', x === d));
+      const strikes = optStrikes(c.sym);
+      document.querySelectorAll('.opt-row').forEach((row, i) => {
+        const k = Number(row.dataset.k);
+        const pc = optPrice(c.sym, k, optDay, true);
+        const pp = optPrice(c.sym, k, optDay, false);
+        row.querySelector('.opt-call').textContent = pc.toFixed(2);
+        row.querySelector('.opt-put').textContent = pp.toFixed(2);
+      });
+    };
+    document.querySelectorAll('.opt-row').forEach(row => {
+      row.onclick = e => {
+        const k = Number(row.dataset.k);
+        const isCall = e.target.closest('.q') && e.target.closest('.q').querySelector('.opt-call') &&
+                       (e.offsetX < row.offsetWidth / 2);
+        const call = e.target.classList.contains('opt-call') || e.offsetX < row.offsetWidth / 2;
+        const r = buyOption(c.sym, k, optDay, call, 1);
+        if (r.e) return toast(r.e);
+        toast((call ? '买入看涨' : '买入看跌') + ' ' + c.sym + ' @' + fmtP(k));
+        refreshLive(); renderAsset();
+      };
+    });
+  }
+
+  // 闪兑
+  const bCv = $('btnCv');
+  if (bCv) bCv.onclick = () => {
+    const from = $('cvFrom').value;
+    const to = $('cvTo').value;
+    const r = convert(from, to, $('cvAmt').value);
+    if (r.e) return toast(r.e);
+    $('cvAmt').value = '';
+    toast(from + ' → ' + to + ' 兑换成功');
+    refreshLive(); renderAsset();
+  };
+  ['cvFrom', 'cvTo'].forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    el.onclick = () => {
+      const list = ['USDT'].concat(COINS.map(x => x.sym));
+      const cur = list.indexOf(el.value);
+      el.value = list[(cur + 1) % list.length];
+      const u = $('cvUnit');
+      if (u) u.textContent = $('cvFrom').value;
+      if ($('cvFrom').value === $('cvTo').value) {
+        el.value = list[(cur + 2) % list.length];
+      }
+    };
+  });
+
+  // 平仓按钮
+  const live = $('tLive');
+  if (live) live.onclick = e => {
+    const cp = e.target.closest('[data-cp]');
+    if (cp) {
+      const r = closePerp(Number(cp.dataset.cp));
+      if (r.e) return toast(r.e);
+      toast('平仓完成 ' + (r.pnl >= 0 ? '+' : '') + r.pnl.toFixed(2));
+      refreshLive(); renderAsset();
+      return;
+    }
+    const tp = e.target.closest('[data-tpsl]');
+    if (tp) { showTpSl(Number(tp.dataset.tpsl)); return; }
+  };
+}
+
+/* ==================== 渲染：资产 ==================== */
+function computeEquity() {
+  let eq = S.usdt;
+  for (const sym in S.spot) {
+    eq += S.spot[sym].qty * bySym(sym).price;
+  }
+  for (const p of S.perps) {
+    eq += p.margin + perpPnl(p);
+  }
+  for (const st of S.stakes) {
+    const pool = POOLS.find(x => x.id === st.poolId);
+    const px = pool.sym === 'USDT' ? 1 : bySym(pool.sym).price;
+    eq += (st.amt + st.earned) * px;
+  }
+  return eq;
+}
+
+function renderAsset() {
+  const eq = computeEquity();
+  S.stats.maxEquity = Math.max(S.stats.maxEquity, eq);
+  let holdVal = 0, upnl = 0;
+  for (const sym in S.spot) holdVal += S.spot[sym].qty * bySym(sym).price;
+  for (const p of S.perps) upnl += perpPnl(p);
+
+  $('aTotal').textContent = fmt(eq);
+  $('aFree').textContent = fmt(S.usdt);
+  $('aHold').textContent = fmt(holdVal);
+  const up = $('aUpnl');
+  up.textContent = (upnl >= 0 ? '+' : '') + fmt(upnl);
+  up.className = 'num ' + cls(upnl);
+  $('aTotal').style.color = eq >= 10000 ? 'var(--green)' : 'var(--red)';
+
+  let html = '';
+
+  // 统计
+  const st = S.stats;
+  const winRate = st.trades ? (st.win / st.trades * 100) : 0;
+  const dd = ((S.stats.maxEquity - eq) / S.stats.maxEquity) * 100;
+  html += `<div class="sec-title"><h3>交易统计</h3><span>${st.trades} 笔</span></div>
+  <div class="risk-grid">
+    <div class="risk-cell"><div class="k">胜率</div><div class="v ${winRate >= 50 ? 'g' : 'r'}">${winRate.toFixed(1)}%</div><div class="d">${st.win} 胜 / ${st.loss} 负</div></div>
+    <div class="risk-cell"><div class="k">爆仓次数</div><div class="v ${st.liq ? 'r' : ''}">${st.liq}</div><div class="d">累计</div></div>
+    <div class="risk-cell"><div class="k">最大单笔盈利</div><div class="v g">+${st.maxWin.toFixed(2)}</div><div class="d">USDT</div></div>
+    <div class="risk-cell"><div class="k">最大回撤</div><div class="v r">${dd.toFixed(2)}%</div><div class="d">自峰值</div></div>
+  </div>
+  <div style="margin:10px 14px 0;display:flex;gap:8px">
+    <button class="mini-btn" style="flex:1;padding:9px" onclick="saveState();toast('已手动存档')">立即存档</button>
+    <button class="mini-btn" style="flex:1;padding:9px;color:var(--red)" onclick="resetAll()">清空全部数据</button>
+  </div>`;
+
+  // 现货
+  const spotKeys = Object.keys(S.spot);
+  if (spotKeys.length) {
+    html += `<div class="sec-title"><h3>现货资产</h3><span>${spotKeys.length}</span></div><div class="card">`;
+    for (const sym of spotKeys) {
+      const h = S.spot[sym], c = bySym(sym);
+      const mv = h.qty * c.price, pnl = mv - h.cost;
+      html += `<div class="pos-item">
+        <div class="pos-top">
+          <div class="l">${sym}<span class="tag lev">${fmtP(c.price)}</span></div>
+          <div class="num ${cls(pnl)}" style="font-weight:700">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}</div>
+        </div>
+        <div class="pos-grid num">
+          <div class="k">数量</div><div class="k">市值</div><div class="k">成本</div>
+          <div class="v">${h.qty.toFixed(6)}</div><div class="v">${mv.toFixed(2)}</div><div class="v">${h.cost.toFixed(2)}</div>
+        </div>
+      </div>`;
+    }
+    html += `</div>`;
+  }
+
+  // 合约
+  if (S.perps.length) {
+    html += `<div class="sec-title"><h3>合约持仓</h3><span>${S.perps.length}</span></div><div class="card">`;
+    for (const p of S.perps) {
+      const pnl = perpPnl(p);
+      html += `<div class="pos-item">
+        <div class="pos-top">
+          <div class="l">${p.sym}<span class="tag ${p.side === 'long' ? 'l' : 's'}">${p.side === 'long' ? '多' : '空'}</span><span class="tag lev">${p.lev}x</span></div>
+          <div class="num ${cls(pnl)}" style="font-weight:700">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}</div>
+        </div>
+        <div class="pos-grid num">
+          <div class="k">开仓</div><div class="k">标记</div><div class="k">强平</div>
+          <div class="v">${fmtP(p.entry)}</div><div class="v">${fmtP(bySym(p.sym).price)}</div><div class="v r">${fmtP(p.liq)}</div>
+        </div>
+      </div>`;
+    }
+    html += `</div>`;
+  }
+
+  // 质押
+  if (S.stakes.length) {
+    html += `<div class="sec-title"><h3>质押中</h3><span>${S.stakes.length}</span></div><div class="card">`;
+    for (const s of S.stakes) {
+      const pool = POOLS.find(x => x.id === s.poolId);
+      html += `<div class="pos-item">
+        <div class="pos-top">
+          <div class="l">${pool.name}</div>
+          <div class="num g" style="font-weight:700">+${s.earned.toFixed(6)}</div>
+        </div>
+        <div class="pos-grid num">
+          <div class="k">本金</div><div class="k">已赚</div><div class="k">APY</div>
+          <div class="v">${fmt(s.amt, 4)}</div><div class="v g">${fmt(s.earned, 6)}</div><div class="v">${(pool.apy * 100).toFixed(1)}%</div>
+        </div>
+        <div class="pos-act"><button class="mini-btn" data-unstake="${s.poolId}">全部赎回</button></div>
+      </div>`;
+    }
+    html += `</div>`;
+  }
+
+  // 矿机
+  if (S.miners.length) {
+    const totalHash = S.miners.reduce((a, b) => a + b.hash, 0);
+    html += `<div class="sec-title"><h3>挖矿船队</h3><span>${totalHash} MH/s</span></div><div class="card">
+      <div class="pos-item">
+        <div class="pos-grid num">
+          <div class="k">矿机数</div><div class="k">总算力</div><div class="k">日产出约</div>
+          <div class="v">${S.miners.length}</div><div class="v">${totalHash} MH/s</div>
+          <div class="v g">${(totalHash * 0.0000072).toFixed(6)} BTC</div>
+        </div>
+      </div></div>`;
+  }
+
+  // 历史
+  html += `<div class="sec-title"><h3>最近成交</h3><span>${S.history.length}</span></div>`;
+  if (!S.history.length) {
+    html += `<div class="empty">暂无记录</div>`;
+  } else {
+    html += `<div class="card">`;
+    for (const h of S.history.slice(0, 25)) {
+      const amtCls = h.amount >= 0 ? 'g' : 'r';
+      html += `<div style="display:flex;align-items:center;padding:9px 14px;border-bottom:1px solid #1A1D24">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:12px;font-weight:600">${h.type} <span class="badge">${h.sym}</span></div>
+          <div style="font-size:10px;color:var(--dim2);margin-top:1px">${h.detail}</div>
+        </div>
+        <div class="num ${amtCls}" style="font-size:12px;font-weight:600">${h.amount >= 0 ? '+' : ''}${h.amount.toFixed(2)}</div>
+      </div>`;
+    }
+    html += `</div>`;
+  }
+
+  // 挖矿面板
+  html += `<div class="sec-title"><h3>理财 / 挖矿</h3><span>年化</span></div>`;
+  for (const p of POOLS) {
+    html += `<div class="pool">
+      <div class="pool-top">
+        <div class="left">
+          <div class="coin-ic" style="background:${p.sym === 'USDT' ? '#26A17B' : bySym(p.sym).color}">${p.sym.slice(0,1)}</div>
+          <div>
+            <div style="font-size:13px;font-weight:700">${p.name}</div>
+            <div style="font-size:10px;color:var(--dim)">随时赎回 · 按秒计息</div>
+          </div>
+        </div>
+        <div style="text-align:right">
+          <div class="pool-apy">${(p.apy * 100).toFixed(1)}%</div>
+          <div style="font-size:9px;color:var(--dim2)">APY</div>
+        </div>
+      </div>
+      <div class="pcts" style="margin-top:10px">
+        <div data-pool="${p.id}" data-p="0.25">25%</div>
+        <div data-pool="${p.id}" data-p="0.5">50%</div>
+        <div data-pool="${p.id}" data-p="1">全部</div>
+      </div>
+    </div>`;
+  }
+
+  html += `<div class="sec-title"><h3>矿机市场</h3><span>算力挖 BTC</span></div>`;
+  for (const m of MINER_TYPES) {
+    html += `<div class="pool">
+      <div class="pool-top">
+        <div class="left">
+          <div class="coin-ic" style="background:#2B3139;color:#F0B90B">⛏</div>
+          <div>
+            <div style="font-size:13px;font-weight:700">${m.name}</div>
+            <div style="font-size:10px;color:var(--dim)">${m.hash} MH/s</div>
+          </div>
+        </div>
+        <button class="mini-btn" data-miner="${m.id}" style="padding:8px 14px">${m.price} U</button>
+      </div>
+    </div>`;
+  }
+
+  $('assetBody').innerHTML = html;
+
+  // 绑定
+  document.querySelectorAll('[data-sdetail]').forEach(b => {
+    b.onclick = () => showSpotDetail(b.dataset.sdetail);
+  });
+  document.querySelectorAll('[data-unstake]').forEach(b => {
+    b.onclick = () => {
+      const r = unstake(b.dataset.unstake);
+      if (r.e) return toast(r.e);
+      toast('赎回成功');
+      renderAsset();
+    };
+  });
+  document.querySelectorAll('[data-pool]').forEach(b => {
+    b.onclick = () => {
+      const pool = POOLS.find(p => p.id === b.dataset.pool);
+      let amt;
+      if (pool.sym === 'USDT') amt = S.usdt * Number(b.dataset.p);
+      else amt = (S.spot[pool.sym] ? S.spot[pool.sym].qty : 0) * Number(b.dataset.p);
+      if (!(amt > 0)) return toast('没有可质押的 ' + pool.sym);
+      const r = stake(b.dataset.pool, amt);
+      if (r.e) return toast(r.e);
+      toast('质押成功 ' + fmt(amt));
+      renderAsset();
+    };
+  });
+  document.querySelectorAll('[data-miner]').forEach(b => {
+    b.onclick = () => {
+      const r = buyMiner(b.dataset.miner);
+      if (r.e) return toast(r.e);
+      toast('矿机已上线');
+      renderAsset();
+    };
+  });
+}
+
+/* ==================== 渲染：快讯 ==================== */
+function renderNews() {
+  const el = $('newsList');
+  if (!S.news.length) {
+    el.innerHTML = '<div class="empty">暂无快讯，稍等…</div>';
+    $('newsCount').textContent = '0';
+    return;
+  }
+  el.innerHTML = S.news.map(n => {
+    const isNew = Date.now() - n.ts < 3000 ? ' flash' : '';
+    return `<div class="news-item${isNew}">
+      <div class="news-time num">${fmtT(n.ts)}</div>
+      <div class="news-body"><span class="tag-c">${n.sym}</span>${n.text}</div>
+      <div class="news-imp ${cls(n.impact)} num">${n.impact >= 0 ? '+' : ''}${n.impact}%</div>
+    </div>`;
+  }).join('');
+  $('newsCount').textContent = S.news.length + ' 条';
+}
+
+function fireNews() {
+  const [sym, tpl, impact] = NEWS_POOL[Math.floor(Math.random() * NEWS_POOL.length)];
+  const c = bySym(sym);
+  const apply = impact * (0.75 + Math.random() * 0.5);
+  c.price = Math.max(1e-8, c.price * (1 + apply));
+  const bar = c.k['1m'][c.k['1m'].length - 1];
+  if (bar) bar.c = c.price;
+  S.news.unshift({
+    sym, ts: Date.now(),
+    text: tpl.replace('{N}', Math.round(Math.random() * 900 + 100)),
+    impact: Number((apply * 100).toFixed(2))
+  });
+  if (S.news.length > 60) S.news.pop();
+}
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+  try { localStorage.setItem('kex_theme', t); } catch (e) {}
+  const b = $('themeBtn');
+  if (b) b.textContent = t === 'light' ? '☀' : '◐';
+  if (typeof drawK === 'function') setTimeout(drawK, 30);
+}
+function toggleTheme() {
+  const cur = localStorage.getItem('kex_theme') || 'dark';
+  applyTheme(cur === 'light' ? 'dark' : 'light');
+  toast(cur === 'light' ? '夜间模式' : '日间模式');
+}
+
+/* ==================== 通用交互 ==================== */
+let toastTimer;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 1800);
+}
+
+function resetAll() {
+  if (!confirm('确定清空所有持仓、余额和记录？\n此操作不可恢复。')) return;
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  location.reload();
+}
+
+function rawSheet(html) {
+  $('sheet').innerHTML = html;
+  $('sheetMask').classList.add('on');
+}
+
+function showTpSl(id) {
+  const p = S.perps.find(x => x.id === id);
+  if (!p) return;
+  const c = bySym(p.sym);
+  rawSheet(`<h4>${p.sym} · ${p.side === 'long' ? '多' : '空'} ${p.lev}x 止盈止损</h4>
+    <div class="row"><span class="dm">当前价</span><span class="num">${fmtP(c.price)}</span></div>
+    <div class="row"><span class="dm">开仓价</span><span class="num">${fmtP(p.entry)}</span></div>
+    <div class="row"><span class="dm">强平价</span><span class="num r">${fmtP(p.liq)}</span></div>
+    <div class="fld" style="margin-top:14px">
+      <label>止盈价（触发即平仓，留空取消）</label>
+      <div class="ipt"><input id="tpIn" type="number" inputmode="decimal" value="${p.tp || ''}" placeholder="高于开仓价"></div>
+    </div>
+    <div class="fld">
+      <label>止损价</label>
+      <div class="ipt"><input id="slIn" type="number" inputmode="decimal" value="${p.sl || ''}" placeholder="低于开仓价"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn ghost" onclick="closeSheet()">取消</button>
+      <button class="btn gold" onclick="saveTpSl(${id})">保存</button>
+    </div>`);
+}
+
+function saveTpSl(id) {
+  const p = S.perps.find(x => x.id === id);
+  if (!p) return;
+  const tp = Number($('tpIn').value) || 0;
+  const sl = Number($('slIn').value) || 0;
+  p.tp = tp > 0 ? tp : null;
+  p.sl = sl > 0 ? sl : null;
+  closeSheet();
+  toast(p.tp || p.sl ? '止盈止损已设置' : '已取消');
+  refreshLive();
+}
+
+function showSpotDetail(sym) {
+  const h = S.spot[sym];
+  if (!h) return;
+  const c = bySym(sym);
+  const mv = h.qty * c.price;
+  const pnl = mv - h.cost;
+  const roe = (pnl / h.cost) * 100;
+  const logs = S.spotLog.filter(x => x.sym === sym).slice(-8).reverse();
+  rawSheet(`<h4>${sym} 持仓详情</h4>
+    <div class="row"><span class="dm">持有数量</span><span class="num">${h.qty.toFixed(6)}</span></div>
+    <div class="row"><span class="dm">成本价</span><span class="num">${fmtP(h.avg)}</span></div>
+    <div class="row"><span class="dm">当前价</span><span class="num">${fmtP(c.price)}</span></div>
+    <div class="row"><span class="dm">市值</span><span class="num">${mv.toFixed(2)} USDT</span></div>
+    <div class="row"><span class="dm">浮动盈亏</span><span class="num ${cls(pnl)}">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} (${pct(roe)})</span></div>
+    <div class="hr"></div>
+    <div style="font-size:11px;color:var(--dim);margin-bottom:8px">最近买卖点</div>
+    ${logs.length ? logs.map(l => `<div class="row"><span><b class="${l.side === 'buy' ? 'g' : 'r'}">${l.side === 'buy' ? '买入' : '卖出'}</b> <span class="dm" style="font-size:11px">${fmtT(l.ts)}</span></span><span class="num">${fmtP(l.price)} × ${l.qty.toFixed(4)}</span></div>`).join('') : '<div class="empty" style="padding:12px 0">还没有成交记录</div>'}
+    <div class="btn-row" style="margin-top:16px">
+      <button class="btn ghost" onclick="closeSheet()">关闭</button>
+      <button class="btn sell" onclick="closeSheet();sellAllAndGo('${sym}')">去卖出</button>
+    </div>`);
+}
+
+function sellAllAndGo(sym) {
+  S.sel = sym;
+  switchPage('trade');
+  S.tab = 'spot';
+  buildTrade();
+  renderTradeHeader();
+  drawK();
+  setTimeout(() => { const el = $('spQty'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 200);
+}
+
+function openSheet(type) {
+  const sheet = $('sheet');
+  if (type === 'about') {
+    sheet.innerHTML = `<h4>关于 KEX</h4>
+      <div class="row"><span class="dm">版本</span><span>1.0.0</span></div>
+      <div class="row"><span class="dm">数据</span><span>本地生成 · 不联网</span></div>
+      <div class="row"><span class="dm">历史</span><span>3 年小时级 K 线</span></div>
+      <div class="row"><span class="dm">币种</span><span>${COINS.length} 个</span></div>
+      <div class="row"><span class="dm">产品</span><span>现货 / 合约 / 期权 / 闪兑 / 理财</span></div>
+      <div class="hr"></div>
+      <div style="font-size:11.5px;color:var(--dim);line-height:1.7">
+        这是一个完全离线的行情与交易模拟终端。所有价格、K 线、新闻、账户余额均由本地引擎生成，不连接任何服务器，不会产生任何真实资金往来。<br><br>
+        初始资金 10,000 USDT，重置应用数据可恢复。
+      </div>
+      <div style="margin-top:16px"><button class="btn ghost" onclick="closeSheet()">关闭</button></div>`;
+  }
+  $('sheetMask').classList.add('on');
+}
+function closeSheet(e) {
+  if (e && e.target !== $('sheetMask')) return;
+  $('sheetMask').classList.remove('on');
+}
+
+/* ==================== 导航 ==================== */
+function switchPage(p) {
+  document.querySelectorAll('.page').forEach(x => x.classList.remove('on'));
+  $('pg-' + p).classList.add('on');
+  document.querySelectorAll('#nav div').forEach(x => x.classList.toggle('on', x.dataset.p === p));
+  if (p === 'asset') renderAsset();
+  if (p === 'news') renderNews();
+  if (p === 'us') usInit();
+  if (p === 'trade') { renderTradeHeader(); drawK(); }
+}
+
+function selectCoin(sym, goTrade) {
+  S.sel = sym;
+  if (goTrade) {
+    switchPage('trade');
+    buildTrade();
+  }
+  renderTradeHeader();
+  drawK();
+}
+
+/* ==================== 头部 ==================== */
+function updateHeader() {
+  const eq = computeEquity();
+  if (!isFinite(eq)) { $('hEquity').textContent = '--'; return; }
+  S.stats.maxEquity = Math.max(S.stats.maxEquity, eq);
+  $('hEquity').textContent = fmt(eq);
+  const diff = eq - 10000;
+  const dp = (diff / 10000) * 100;
+  const hp = $('hPnl');
+  hp.textContent = (diff >= 0 ? '+' : '') + diff.toFixed(2) + ' (' + pct(dp) + ')';
+  hp.className = 'd num ' + cls(diff);
+}
+
+/* ==================== 主循环 ==================== */
+let sec = 0;
+function loop() {
+  sec++;
+  tickMarket();
+  checkLiquidation();
+  checkOptions();
+  accrueStakes();
+  mineBlock();
+
+  // 新闻
+  if (--S.newsCd <= 0) {
+    fireNews();
+    S.newsCd = 18 + Math.floor(Math.random() * 26);
+    if ($('pg-news').classList.contains('on')) renderNews();
+  }
+
+  // 头部
+  const eq = computeEquity();
+  S.stats.maxEquity = Math.max(S.stats.maxEquity, eq);
+  $('hEquity').textContent = fmt(eq);
+  const diff = eq - 10000;
+  const dp = (diff / 10000) * 100;
+  const hp = $('hPnl');
+  hp.textContent = (diff >= 0 ? '+' : '') + diff.toFixed(2) + ' (' + pct(dp) + ')';
+  hp.className = 'd num ' + cls(diff);
+
+  // 各页面刷新
+  if ($('pg-market').classList.contains('on')) {
+    if (sec % 2 === 0) renderMarket();
+  }
+  if ($('pg-trade').classList.contains('on')) {
+    renderTradeHeader();
+    refreshLive();
+    if (sec % 2 === 0) drawK();
+  }
+  if ($('pg-news').classList.contains('on')) {
+    if (sec % 3 === 0) renderNews();
+  }
+  if ($('pg-asset').classList.contains('on')) {
+    if (sec % 3 === 0) renderAsset();
+  }
+}
+
+/* ==================== 启动 ==================== */
+function init() {
+  const t0 = performance.now();
+  try { realInit(t0); }
+  catch (err) {
+    console.error(err);
+    $('hEquity').textContent = 'ERR:' + String(err.message).slice(0, 46);
+    $('hEquity').style.color = '#F6465D';
+    $('hPnl').textContent = (err.stack || '').split('\n')[1] || '';
+  }
+}
+
+function realInit(t0) {
+  applyTheme('dark');
+  initMarket();
+  const saved = loadState();
+  if (saved && saved.prices) applySavedPrices(saved.prices);
+  buildKBar();
+  renderMarket();
+  renderTradeHeader();
+  buildTrade();
+  renderNews();
+  renderAsset();
+  updateHeader();
+  drawK();
+
+  // 首屏快讯
+  for (let i = 0; i < 5; i++) {
+    const n = NEWS_POOL[Math.floor(Math.random() * NEWS_POOL.length)];
+    S.news.push({
+      sym: n[0],
+      ts: Date.now() - (5 - i) * 60000,
+      text: n[1].replace('{N}', Math.round(Math.random() * 900 + 100)),
+      impact: Number((n[2] * 100).toFixed(2))
+    });
+  }
+  S.news.reverse();
+  renderNews();
+
+  // 支持 #trade / #market / #news / #asset 直达
+  try {
+    const h = (location.hash || '').replace('#', '').trim();
+    const parts = h.split('?')[0].split('/');
+    if (['market', 'trade', 'us', 'news', 'asset'].includes(parts[0])) switchPage(parts[0]);
+    if (parts[1] && KPERIODS.includes(parts[1])) {
+      S.kPeriod = parts[1];
+      buildKBar();
+      drawK();
+    }
+  } catch (e) {}
+
+  setInterval(saveState, 8000);
+  window.addEventListener('pagehide', saveState);
+  window.addEventListener('beforeunload', saveState);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) saveState();
+  });
+
+  console.log('[KEX] 初始化完成', (performance.now() - t0).toFixed(0) + 'ms',
+    '每币K线', COINS[0].k['1h'].length, '根');
+  setInterval(loop, 1000);
+}
+
+document.getElementById('nav').onclick = e => {
+  const d = e.target.closest('[data-p]');
+  if (d) switchPage(d.dataset.p);
+};
+
+document.getElementById('tradeTabs').onclick = e => {
+  const d = e.target.closest('[data-t]');
+  if (!d) return;
+  S.tab = d.dataset.t;
+  [...e.currentTarget.children].forEach(x => x.classList.toggle('on', x === d));
+  buildTrade();
+};
+
+document.getElementById('kbar').onclick = e => {
+  const d = e.target.closest('[data-k]');
+  if (!d) return;
+  S.kPeriod = d.dataset.k;
+  [...e.currentTarget.children].forEach(x => x.classList.toggle('on', x === d));
+  drawK();
+};
+
+document.getElementById('mkList').onclick = e => {
+  const r = e.target.closest('[data-sym]');
+  if (r) selectCoin(r.dataset.sym, true);
+};
+
+window.addEventListener('resize', () => { drawK(); });
+
+
+
+
+/* ==================== 存档 ==================== */
+const SAVE_KEY = 'kex_save_v1';
+
+function saveState() {
+  try {
+    const data = {
+      v: 1,
+      ts: Date.now(),
+      usdt: S.usdt,
+      spot: S.spot,
+      perps: S.perps,
+      opts: S.opts,
+      stakes: S.stakes.map(x => ({ id: x.id, poolId: x.poolId, amt: x.amt, since: x.since, earned: x.earned })),
+      miners: S.miners,
+      history: S.history.slice(0, 60),
+      spotLog: S.spotLog.slice(-60),
+      stats: S.stats,
+      seq: S.seq,
+      sel: S.sel,
+      prices: COINS.map(c => ({ sym: c.sym, price: c.price, ema: c.ema, trendPh: c.trendPh })),
+      usPos: (typeof US !== 'undefined' ? US.pos : {})
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  } catch (e) {}
+}
+
+function loadState() {
+  let d = null;
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    d = JSON.parse(raw);
+    if (!d || d.v !== 1) return null;
+  } catch (e) { return null; }
+
+  S.usdt = typeof d.usdt === 'number' ? d.usdt : 10000;
+  S.spot = d.spot || {};
+  S.perps = d.perps || [];
+  S.opts = d.opts || [];
+  S.stakes = d.stakes || [];
+  S.miners = d.miners || [];
+  S.history = d.history || [];
+  S.spotLog = d.spotLog || [];
+  S.stats = Object.assign(S.stats, d.stats || {});
+  S.seq = d.seq || 1;
+  if (d.sel) S.sel = d.sel;
+  if (typeof US !== 'undefined' && d.usPos) US.pos = d.usPos;
+
+  // 保证 id 不冲突
+  let mx = 0;
+  for (const arr of [S.perps, S.opts, S.stakes, S.miners]) {
+    for (const x of arr) if (x.id > mx) mx = x.id;
+  }
+  S.seq = Math.max(S.seq, mx + 1);
+  return d;
+}
+
+/* 把历史数据整体缩放到存档价格，让 K 线和持仓对得上 */
+function applySavedPrices(prices) {
+  if (!prices || !prices.length) return;
+  for (const p of prices) {
+    const c = bySym(p.sym);
+    if (!c || !p.price) continue;
+    const last = c.h1[c.h1.length - 1].c;
+    if (!last) continue;
+    const f = p.price / last;
+    for (const k of c.h1) { k.o *= f; k.h *= f; k.l *= f; k.c *= f; k.v *= f; }
+    for (const k of c.m1) { k.o *= f; k.h *= f; k.l *= f; k.c *= f; }
+    for (const k of (c.s1 || [])) { k.o *= f; k.h *= f; k.l *= f; k.c *= f; }
+    c.k['4h'] = agg(c.h1, 4);
+    c.k['1D'] = agg(c.h1, 24);
+    c.k['1W'] = agg(c.h1, 168);
+    c.k['1M'] = agg(c.h1, 730);
+    c.k['1Y'] = agg(c.h1, 8760);
+    c.k['1m'] = c.m1;
+    c.k['5m'] = agg(c.m1, 5);
+    c.k['15m'] = agg(c.m1, 15);
+    c.k['1s'] = c.s1;
+    c.price = p.price;
+    c.ema = p.ema || p.price;
+    if (p.trendPh) c.trendPh = p.trendPh;
+  }
+}
+
+/* ==================== 美股（腾讯行情） ==================== */
+const US_STOCKS = [
+  { sym: 'AAPL', name: '苹果',     code: 'usAAPL.OQ', color: '#A2AAAD' },
+  { sym: 'TSLA', name: '特斯拉',   code: 'usTSLA.OQ', color: '#E82127' },
+  { sym: 'NVDA', name: '英伟达',   code: 'usNVDA.OQ', color: '#76B900' },
+  { sym: 'MSFT', name: '微软',     code: 'usMSFT.OQ', color: '#00A4EF' },
+  { sym: 'AMZN', name: '亚马逊',   code: 'usAMZN.OQ', color: '#FF9900' },
+  { sym: 'BABA', name: '阿里巴巴', code: 'usBABA.N',  color: '#FF6A00' }
+];
+
+const US = {
+  quotes: {}, sel: 'AAPL', kbar: 'day',
+  kday: {}, kweek: {}, kmonth: {},
+  pos: {}, ok: false, loading: false, inited: false, lastAt: 0
+};
+
+/* 实时行情：CORS 全放开，直接 fetch + GBK 解码 */
+async function usFetchQuotes() {
+  const codes = US_STOCKS.map(s => 'us' + s.sym).join(',');
+  const r = await fetch('https://qt.gtimg.cn/q=' + codes + '&_=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw new Error('http ' + r.status);
+  const buf = await r.arrayBuffer();
+  let text;
+  try { text = new TextDecoder('gbk').decode(buf); }
+  catch (e) { text = new TextDecoder('utf-8').decode(buf); }
+
+  const re = /v_us([A-Z.]+)="([^"]*)"/g;
+  let m, got = 0;
+  while ((m = re.exec(text)) !== null) {
+    const sym = m[1].split('.')[0];
+    const parts = m[2].split('~');
+    if (parts.length < 35) continue;
+    const st = US_STOCKS.find(x => x.sym === sym);
+    if (!st) continue;
+    US.quotes[sym] = {
+      sym,
+      name: st.name,
+      quoteTime: parts[30] || '',
+      price: +parts[3],
+      prevClose: +parts[4],
+      open: +parts[5],
+      vol: +parts[6],
+      chgAmt: +parts[31],
+      chg: +parts[32],
+      high: +parts[33],
+      low: +parts[34]
+    };
+    got++;
+  }
+  if (!got) throw new Error('no quote');
+  US.ok = true;
+  US.lastAt = Date.now();
+}
+
+/* K线：纯 JSON，CORS 允许 */
+async function usFetchKline(stock, period, count) {
+  const url = 'https://web.ifzq.gtimg.cn/appstock/app/usfqkline/get?param='
+    + stock.code + ',' + period + ',,,' + count + ',qfq';
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error('http ' + r.status);
+  const j = await r.json();
+  const node = j && j.data && j.data[stock.code];
+  if (!node) throw new Error('no node');
+  const arr = node['qfq' + period] || node[period];
+  if (!arr || !arr.length) throw new Error('empty');
+  return arr.map(row => ({
+    t: new Date(String(row[0]).replace(/-/g, '/')).getTime(),
+    o: +row[1], c: +row[2], h: +row[3], l: +row[4], v: +row[5]
+  })).sort((a, b) => a.t - b.t);
+}
+
+async function usEnsureKline(stock) {
+  const tasks = [];
+  if (!US.kday[stock.sym]) tasks.push(usFetchKline(stock, 'day', 320).then(d => US.kday[stock.sym] = d));
+  if (!US.kweek[stock.sym]) tasks.push(usFetchKline(stock, 'week', 160).then(d => US.kweek[stock.sym] = d));
+  if (!US.kmonth[stock.sym]) tasks.push(usFetchKline(stock, 'month', 80).then(d => US.kmonth[stock.sym] = d));
+  await Promise.all(tasks);
+}
+
+async function usLoadAll() {
+  if (US.loading) return;
+  US.loading = true;
+  setUsStatus('加载中…');
+  try {
+    await usFetchQuotes();
+    const st = US_STOCKS.find(x => x.sym === US.sel);
+    await usEnsureKline(st);
+    setUsStatus('实时 · ' + fmtT(US.lastAt));
+    renderUsList();
+    renderUsDetail();
+    drawUsChart();
+  } catch (e) {
+    US.ok = false;
+    setUsStatus('失败:' + String(e && e.message || e).slice(0, 18) + ' · 点此重试');
+    const el = $('usStatus');
+    if (el) el.onclick = () => { US.loading = false; usLoadAll(); };
+  }
+  US.loading = false;
+}
+
+function usMarketState() {
+  const now = new Date();
+  const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+  const et = new Date(utc - 5 * 3600e3);
+  const day = et.getDay();
+  const mins = et.getHours() * 60 + et.getMinutes();
+  if (day === 0 || day === 6) return { open: false, txt: '周末休市' };
+  if (mins < 4 * 60) return { open: false, txt: '未开盘 · 盘前 16:00(北京)' };
+  if (mins < 9 * 60 + 30) return { open: false, txt: '盘前交易中' };
+  if (mins < 16 * 60) return { open: true, txt: '交易中' };
+  if (mins < 20 * 60) return { open: false, txt: '盘后交易中' };
+  return { open: false, txt: '已收盘' };
+}
+
+function setUsStatus(t) {
+  const el = $('usStatus');
+  if (el) { el.textContent = t; el.style.color = US.ok ? 'var(--dim)' : 'var(--red)'; }
+}
+
+async function usRefreshQuote() {
+  try {
+    await usFetchQuotes();
+    setUsStatus('实时 · ' + fmtT(US.lastAt));
+    if ($('pg-us') && $('pg-us').classList.contains('on')) {
+      renderUsList();
+      renderUsDetail();
+      drawUsChart();
+    }
+  } catch (e) {
+    setUsStatus('刷新失败 · 保持上次数据');
+  }
+}
+
+function usInit() {
+  if (US.inited) { renderUsList(); renderUsDetail(); drawUsChart(); return; }
+  US.inited = true;
+  usLoadAll();
+}
+
+function renderUsList() {
+  const el = $('usList');
+  if (!el) return;
+  const rows = US_STOCKS.map(s => {
+    const q = US.quotes[s.sym];
+    if (!q) return '';
+    const up = q.chg >= 0;
+    return `<div class="mk-row" data-us="${s.sym}">
+      <div class="c1">
+        <div class="coin-ic" style="background:${s.color};font-size:10px">${s.sym.slice(0, 2)}</div>
+        <div class="mk-name">
+          <div class="s">${s.sym}</div>
+          <div class="n">${s.name}</div>
+        </div>
+      </div>
+      <div class="c2 num" style="color:${up ? 'var(--green)' : 'var(--red)'}">${fmtP(q.price)}</div>
+      <div class="c3 num">
+        <div style="font-size:11px;padding:3px 0;border-radius:4px;
+          background:${up ? 'rgba(14,203,129,.15)' : 'rgba(246,70,93,.15)'};
+          color:${up ? 'var(--green)' : 'var(--red)'};text-align:center">${pct(q.chg)}</div>
+      </div>
+    </div>`;
+  }).filter(Boolean).join('');
+  el.innerHTML = rows || '<div class="empty">行情加载中…</div>';
+  el.querySelectorAll('[data-us]').forEach(r => { r.onclick = () => usSelect(r.dataset.us); });
+}
+
+function usSelect(sym) {
+  US.sel = sym;
+  $('usDetail').style.display = 'block';
+  renderUsDetail();
+  drawUsChart();
+  const st = US_STOCKS.find(x => x.sym === sym);
+  usEnsureKline(st).then(() => drawUsChart()).catch(() => {});
+  setTimeout(() => {
+    const d = $('usDetail');
+    if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 100);
+}
+
+function renderUsDetail() {
+  const st = US_STOCKS.find(x => x.sym === US.sel);
+  const q = US.quotes[US.sel];
+  if (!st || !q) return;
+  const mst = usMarketState();
+  const se = $('usState');
+  const etNow = (() => {
+    const d = new Date(Date.now() - 5 * 3600e3);
+    return d.toISOString().slice(0, 10);
+  })();
+  const qDate = (q.quoteTime || '').slice(0, 10);
+  const stale = qDate && qDate !== etNow;
+
+  if (se) {
+    if (stale) {
+      se.innerHTML = '<span style="color:var(--dim2)">○ 休市 · 数据为 ' + qDate.slice(5) + ' 收盘价</span>';
+    } else if (mst.open) {
+      se.innerHTML = '<span style="color:var(--green)">● 交易中 · 实时</span>';
+    } else {
+      se.innerHTML = '<span style="color:var(--dim2)">○ ' + mst.txt + '</span>';
+    }
+  }
+  const qt = $('usQuoteTime');
+  if (qt) qt.textContent = mst.open && !stale ? '美股开盘 22:30(北京)' : '下次开盘 22:30(北京)';
+  $('usName').textContent = st.name + ' · ' + st.sym;
+  const p = $('usPrice');
+  p.textContent = fmtP(q.price);
+  p.style.color = q.chg >= 0 ? 'var(--green)' : 'var(--red)';
+  const c = $('usChg');
+  c.innerHTML = `<b class="${cls(q.chg)}" style="font-size:14px">${pct(q.chg)}</b>
+    <br><span class="${cls(q.chgAmt)}" style="font-size:11px">${q.chgAmt >= 0 ? '+' : ''}${q.chgAmt.toFixed(2)}</span>`;
+  $('usExt').innerHTML = `高 <b class="num">${fmtP(q.high)}</b> · 低 <b class="num">${fmtP(q.low)}</b><br>昨收 <b class="num">${fmtP(q.prevClose)}</b> · 开 <b class="num">${fmtP(q.open)}</b>`;
+  renderUsPos();
+}
+
+function renderUsPos() {
+  const el = $('usPos');
+  if (!el) return;
+  const keys = Object.keys(US.pos);
+  if (!keys.length) { el.innerHTML = '<div class="empty">暂无持仓</div>'; return; }
+  el.innerHTML = keys.map(sym => {
+    const h = US.pos[sym];
+    const q = US.quotes[sym] || { price: h.avg };
+    const mv = h.qty * q.price;
+    const pnl = mv - h.cost;
+    const roe = (h.cost ? (pnl / h.cost) * 100 : 0);
+    const st = US_STOCKS.find(x => x.sym === sym);
+    return `<div class="pos-item">
+      <div class="pos-top">
+        <div class="l">${sym}<span class="tag lev">${st ? st.name : ''}</span></div>
+        <div class="num ${cls(pnl)}" style="font-weight:800">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}
+          <span style="font-size:10px">(${pct(roe)})</span></div>
+      </div>
+      <div class="pos-grid num">
+        <div class="k">股数</div><div class="k">成本</div><div class="k">现价</div>
+        <div class="v">${h.qty.toFixed(4)}</div><div class="v">${fmtP(h.avg)}</div><div class="v">${fmtP(q.price)}</div>
+      </div>
+      <div class="pos-act"><button class="mini-btn" data-usell="${sym}">全部卖出</button></div>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('[data-usell]').forEach(b => {
+    b.onclick = () => usSell(b.dataset.usell, US.pos[b.dataset.usell].qty);
+  });
+}
+
+function usBuy(amt) {
+  const q = US.quotes[US.sel];
+  if (!q) return toast('行情未就绪');
+  amt = Number(amt);
+  if (!(amt > 0)) return toast('请输入金额');
+  const fee = amt * 0.001;
+  if (amt + fee > S.usdt) return toast('可用不足 ' + S.usdt.toFixed(2));
+  S.usdt -= amt + fee;
+  const qty = amt / q.price;
+  const h = US.pos[US.sel] || { qty: 0, avg: 0, cost: 0 };
+  h.cost += amt; h.qty += qty; h.avg = h.cost / h.qty;
+  US.pos[US.sel] = h;
+  log('美股买入', US.sel, `${qty.toFixed(4)}股 @ ${fmtP(q.price)}`, -amt);
+  toast('买入 ' + US.sel + ' ' + qty.toFixed(4) + ' 股');
+  renderUsPos();
+  updateHeader();
+}
+
+function usSell(sym, qty) {
+  const h = US.pos[sym];
+  const q = US.quotes[sym];
+  if (!h || !q) return;
+  qty = Math.min(qty, h.qty);
+  if (!(qty > 0)) return;
+  const usd = qty * q.price, fee = usd * 0.001;
+  h.qty -= qty; h.cost -= h.avg * qty;
+  if (h.qty < 1e-9) delete US.pos[sym];
+  S.usdt += usd - fee;
+  log('美股卖出', sym, `${qty.toFixed(4)}股 @ ${fmtP(q.price)}`, usd);
+  toast('卖出 ' + sym + ' 得 ' + (usd - fee).toFixed(2));
+  renderUsPos();
+  updateHeader();
+}
+
+function drawUsChart() {
+  const cv = $('usChart');
+  if (!cv) return;
+  const st = US_STOCKS.find(x => x.sym === US.sel);
+  const q = US.quotes[US.sel];
+  if (!st) return;
+
+  const data = US.kbar === 'day' ? US.kday[st.sym]
+    : US.kbar === 'week' ? US.kweek[st.sym]
+    : US.kmonth[st.sym];
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const W = cv.clientWidth || 340;
+  const H = 360;
+  cv.width = Math.round(W * dpr);
+  cv.height = Math.round(H * dpr);
+  cv.style.height = H + 'px';
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  if (!data || data.length < 2) {
+    ctx.fillStyle = '#5E6673';
+    ctx.font = '12px -apple-system,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('K线加载中…', W / 2, H / 2);
+    return;
+  }
+
+  const N = Math.min(data.length, US.kbar === 'day' ? 60 : 48);
+  const d = data.slice(-N);
+  const PADL = 8, PADR = 64, PADT = 8;
+  const chartH = 236, volH = 52, gapH = 16;
+  const cw = W - PADL - PADR;
+  const step = cw / N;
+  const bw = Math.max(3, step * 0.74);
+
+  let hi = -Infinity, lo = Infinity, vmax = 0;
+  for (const k of d) { if (k.h > hi) hi = k.h; if (k.l < lo) lo = k.l; if (k.v > vmax) vmax = k.v; }
+  const pad = Math.max((hi - lo) * 0.08, hi * 0.0005);
+  hi += pad; lo -= pad;
+  const yOf = v => PADT + chartH - ((v - lo) / (hi - lo)) * chartH;
+  const xOf = i => PADL + (i + 0.5) * step;
+
+  ctx.font = '10px -apple-system,sans-serif';
+  ctx.strokeStyle = '#1C2027';
+  ctx.fillStyle = '#5E6673';
+  ctx.textAlign = 'left';
+  for (let i = 0; i <= 4; i++) {
+    const y = PADT + (chartH / 4) * i;
+    ctx.beginPath(); ctx.moveTo(PADL, y + .5); ctx.lineTo(PADL + cw, y + .5); ctx.stroke();
+    ctx.fillText(fmtP(hi - ((hi - lo) / 4) * i), PADL + cw + 6, y + 3.5);
+  }
+
+  for (let i = 0; i < N; i++) {
+    const k = d[i];
+    const up = k.c >= k.o;
+    const col = up ? '#0ECB81' : '#F6465D';
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.8;
+    const x = xOf(i);
+    ctx.beginPath(); ctx.moveTo(x, yOf(k.h)); ctx.lineTo(x, yOf(k.l)); ctx.stroke();
+    const y1 = yOf(Math.max(k.o, k.c)), y2 = yOf(Math.min(k.o, k.c));
+    ctx.fillRect(x - bw / 2, y1, bw, Math.max(2.5, y2 - y1));
+  }
+
+  // 均线
+  const ma = (n, color) => {
+    const out = new Array(N).fill(null);
+    let sum = 0;
+    for (let i = 0; i < N; i++) {
+      sum += d[i].c;
+      if (i >= n) sum -= d[i - n].c;
+      if (i >= n - 1) out[i] = sum / n;
+    }
+    ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.beginPath();
+    let st0 = false;
+    for (let i = 0; i < N; i++) {
+      if (out[i] == null) continue;
+      const x = xOf(i), y = yOf(out[i]);
+      if (!st0) { ctx.moveTo(x, y); st0 = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  };
+  ma(5, '#F0B90B');
+  ma(10, '#B36BFF');
+
+  // 现价
+  const last = d[N - 1].c, ly = yOf(last);
+  const upNow = last >= d[0].o;
+  ctx.strokeStyle = upNow ? '#0ECB81' : '#F6465D';
+  ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(PADL, ly + .5); ctx.lineTo(PADL + cw, ly + .5); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = 'bold 11px -apple-system,sans-serif';
+  const tag = fmtP(last);
+  const tw = ctx.measureText(tag).width + 12;
+  ctx.fillStyle = upNow ? '#0ECB81' : '#F6465D';
+  ctx.fillRect(PADL + cw + 2, ly - 9, tw, 18);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(tag, PADL + cw + 8, ly + 4);
+
+  // 成交量
+  if (vmax) {
+    const vt = PADT + chartH + gapH;
+    for (let i = 0; i < N; i++) {
+      const k = d[i];
+      const up = k.c >= k.o;
+      const h = (k.v / vmax) * (volH - 8);
+      ctx.fillStyle = up ? 'rgba(14,203,129,.5)' : 'rgba(246,70,93,.5)';
+      ctx.fillRect(xOf(i) - bw / 2, vt + volH - h, bw, Math.max(1, h));
+    }
+    ctx.fillStyle = '#5E6673';
+    ctx.font = '8.5px -apple-system,sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('VOL ' + fmt(vmax), PADL, PADT + chartH + 10);
+  }
+
+  // 日期
+  const fmtDate = ts => {
+    const dt = new Date(ts);
+    if (US.kbar === 'month') return (dt.getFullYear() + '/' + (dt.getMonth() + 1));
+    return (dt.getMonth() + 1) + '/' + dt.getDate();
+  };
+  ctx.fillStyle = '#5E6673';
+  ctx.font = '8.5px -apple-system,sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(fmtDate(d[0].t), PADL, H - 4);
+  ctx.textAlign = 'right';
+  ctx.fillText(fmtDate(d[N - 1].t), PADL + cw, H - 4);
+
+  // 图例
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#0ECB81';
+  ctx.fillText('现价 ' + fmtP(last), PADL, PADT + chartH + 26);
+}
+
+function bindUs() {
+  const kbar = $('usKBar');
+  if (kbar) kbar.onclick = e => {
+    const d = e.target.closest('[data-uk]');
+    if (!d) return;
+    US.kbar = d.dataset.uk;
+    [...kbar.children].forEach(x => x.classList.toggle('on', x === d));
+    drawUsChart();
+  };
+  const pctEl = $('usPct');
+  if (pctEl) pctEl.onclick = e => {
+    const d = e.target.closest('[data-up]');
+    if (!d) return;
+    $('usAmt').value = (S.usdt * Number(d.dataset.up)).toFixed(2);
+  };
+  const buy = $('usBuy');
+  if (buy) buy.onclick = () => { usBuy($('usAmt').value); $('usAmt').value = ''; };
+  const sell = $('usSell');
+  if (sell) sell.onclick = () => {
+    const h = US.pos[US.sel];
+    if (!h) return toast('没有 ' + US.sel + ' 持仓');
+    usSell(US.sel, h.qty);
+  };
+}
+
+setTimeout(bindUs, 0);
+setInterval(() => {
+  if ($('pg-us') && $('pg-us').classList.contains('on')) usRefreshQuote();
+}, 8000);
+
+init();
+</script>
+</body>
+</html>
